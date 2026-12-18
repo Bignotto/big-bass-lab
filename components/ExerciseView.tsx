@@ -4,13 +4,15 @@ import Link from "next/link";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Fretboard } from "@/components/Fretboard";
-import { LabelMode, NOTES, NoteName, PENTATONIC_FORMATS, PentatonicFormat, buildPatternDiagram, buildPentatonicDiagram, buildScaleOctaveDiagram, normalizeRoot, noteDisplay } from "@/lib/music";
+import { Tablature } from "@/components/Tablature";
+import type { TablatureOpenStrings } from "@/lib/music";
+import { LabelMode, NOTES, NoteName, PENTATONIC_FORMATS, PentatonicFormat, buildOctaveTablature, buildPatternDiagram, buildPatternTablature, buildPentatonicDiagram, buildScaleOctaveDiagram, normalizeRoot, noteDisplay } from "@/lib/music";
 import { ExerciseDefinition } from "@/lib/exercises";
 
 const typeLabels = { escala: "Escala", digitacao: "Digitação", arpejo: "Arpejo" };
 
 export function ExerciseView({ exercise }: { exercise: ExerciseDefinition }) {
-  const shellRef = useRef<HTMLDivElement>(null);
+  const practiceRef = useRef<HTMLDivElement>(null);
   const visualRef = useRef<HTMLDivElement>(null);
   const router = useRouter();
   const pathname = usePathname();
@@ -18,9 +20,14 @@ export function ExerciseView({ exercise }: { exercise: ExerciseDefinition }) {
   const root = normalizeRoot(searchParams.get("root") ?? undefined, exercise.defaultRoot);
   const isChromatic = exercise.type === "digitacao";
   const isPentatonic = exercise.pentatonicFormats === true;
+  const isOctaveExercise = !isChromatic && !isPentatonic;
   const selectedFormat = PENTATONIC_FORMATS.find((format) => String(format) === searchParams.get("shape")) ?? 1;
   const hasSixth = exercise.degrees.some((degree) => degree === "6" || degree === "b6");
   const shiftThirdAndSixth = searchParams.get("fingering") === "next-string";
+  const returnFingering = searchParams.get("returnFingering");
+  const shiftOnReturn = returnFingering === null ? shiftThirdAndSixth : returnFingering === "next-string";
+  const openStringsParam = searchParams.get("openStrings");
+  const openStrings = openStringsParam === "ascending" || openStringsParam === "descending" ? openStringsParam : "default";
   const [labelMode, setLabelMode] = useState<LabelMode>("note");
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
   const [playing, setPlaying] = useState(false);
@@ -35,26 +42,26 @@ export function ExerciseView({ exercise }: { exercise: ExerciseDefinition }) {
   }, [exercise, isChromatic, isPentatonic, root, selectedFormat, shiftThirdAndSixth]);
 
   useLayoutEffect(() => {
-    const shell = shellRef.current;
+    const practice = practiceRef.current;
     const visual = visualRef.current;
     const fretboard = visual?.querySelector(".fretboard");
     const viewport = fretboard?.parentElement;
-    if (!shell || !visual || !fretboard || !viewport) return;
+    if (!practice || !visual || !fretboard || !viewport) return;
 
     const fitFretboard = () => {
-      const shellBottom = shell.getBoundingClientRect().bottom + window.scrollY;
+      const practiceBottom = practice.getBoundingClientRect().bottom + window.scrollY;
       const visualHeight = visual.getBoundingClientRect().height;
       const viewportHeight = viewport.getBoundingClientRect().height;
       const svgHeight = fretboard.getBoundingClientRect().height;
       const stacked = getComputedStyle(visual).gridTemplateColumns.split(" ").length === 1;
       const drawingAreaHeight = stacked ? visualHeight : viewportHeight + visual.offsetHeight - visual.clientHeight;
-      const remaining = Math.floor(window.innerHeight - shellBottom + visualHeight - drawingAreaHeight + svgHeight);
+      const remaining = Math.floor(window.innerHeight - practiceBottom + visualHeight - drawingAreaHeight + svgHeight);
       visual.style.setProperty("--fretboard-max-height", `${Math.max(90, remaining)}px`);
     };
 
     fitFretboard();
     const observer = new ResizeObserver(fitFretboard);
-    observer.observe(shell);
+    observer.observe(practice);
     observer.observe(visual);
     observer.observe(viewport);
     window.addEventListener("resize", fitFretboard);
@@ -88,6 +95,20 @@ export function ExerciseView({ exercise }: { exercise: ExerciseDefinition }) {
     setActiveIndex(null);
   }
 
+  function updateReturnFingering(shift: boolean) {
+    const params = new URLSearchParams(searchParams.toString());
+    params.set("returnFingering", shift ? "next-string" : "same-string");
+    router.replace(`${pathname}?${params.toString()}`, { scroll: false });
+  }
+
+  function updateOpenStrings(mode: TablatureOpenStrings) {
+    const params = new URLSearchParams(searchParams.toString());
+    if (mode === "default") params.delete("openStrings");
+    else params.set("openStrings", mode);
+    const query = params.toString();
+    router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
+  }
+
   useEffect(() => {
     if (!playing) return;
     const timer = window.setInterval(() => {
@@ -118,7 +139,7 @@ export function ExerciseView({ exercise }: { exercise: ExerciseDefinition }) {
         <Link className="brand" href="/"><span className="brand-mark" aria-hidden="true">B</span><span>BigBassLab</span></Link>
         <Link className="breadcrumb" href="/">← Voltar ao catálogo</Link>
       </header>
-      <div className="exercise-shell" ref={shellRef}>
+      <div className="exercise-shell">
         <section className="exercise-intro" aria-labelledby="exercise-title">
           <h1 id="exercise-title">{exercise.title}</h1>
           <details className="exercise-details">
@@ -129,7 +150,7 @@ export function ExerciseView({ exercise }: { exercise: ExerciseDefinition }) {
           </details>
         </section>
 
-        <div className="practice-layout">
+        <div className="practice-layout" ref={practiceRef}>
           <section className="board-panel" aria-label="Área de prática">
             <div className="board-heading"><h2>{isChromatic ? "Padrão cromático" : `${root} · ${exercise.shortTitle}`}</h2><span>{positions.length} posições</span></div>
             {!isChromatic && <div className="root-row" role="group" aria-label="Tônica">{rootButtons}</div>}
@@ -177,6 +198,17 @@ export function ExerciseView({ exercise }: { exercise: ExerciseDefinition }) {
             <fieldset><legend>Dentro dos círculos</legend><div className="segmented"><button type="button" className={labelMode === "note" ? "active" : ""} aria-pressed={labelMode === "note"} onClick={() => setLabelMode("note")}>Notas</button><button type="button" className={labelMode === "degree" ? "active" : ""} aria-pressed={labelMode === "degree"} onClick={() => setLabelMode("degree")}>{isChromatic ? "Dedos" : "Graus"}</button></div></fieldset>
           </aside>
         </div>
+        <Tablature
+          positions={isOctaveExercise
+            ? buildOctaveTablature(positions, shiftOnReturn, openStrings)
+            : buildPatternTablature(positions, isChromatic ? "default" : openStrings)}
+          extendedPositions={isOctaveExercise ? buildOctaveTablature(positions, shiftOnReturn, openStrings, true) : undefined}
+          shiftOnReturn={shiftOnReturn}
+          hasSixth={hasSixth}
+          onReturnFingeringChange={isOctaveExercise ? updateReturnFingering : undefined}
+          openStrings={openStrings}
+          onOpenStringsChange={isChromatic ? undefined : updateOpenStrings}
+        />
       </div>
     </main>
   );

@@ -19,6 +19,22 @@ O MVP oferece um braço interativo em SVG, transposição para 12 tons nos exerc
 - Nos exercícios tonais, os botões têm a mesma largura e ficam em uma única linha. Nos exercícios de oitava, a opção **Corda seguinte** muda a posição da terça e, quando presente, da sexta. A tonalidade e a escolha de digitação ou formato ficam na URL.
 - Os círculos podem mostrar notas, graus ou dedos conforme o exercício. Notas enarmônicas aparecem em duas linhas nos círculos. O player percorre apenas as posições destacadas.
 
+## Tablatura
+
+Os cinco exercícios mostram a tablatura abaixo da área de prática. As linhas vão da corda Sol à Mi, de cima para baixo. Os números indicam as casas e a casa 0 indica uma corda solta.
+
+| Exercícios | Ida e volta |
+| --- | --- |
+| Escalas maior e menor natural | Uma oitava em dois compassos. A digitação da terça e da sexta pode ser escolhida separadamente na volta. |
+| Arpejo maior | Uma oitava em dois compassos. A digitação da terça pode ser escolhida separadamente na volta. |
+| Pentatônica menor | Dois compassos com as notas destacadas do formato selecionado no braço. |
+| Digitação cromática | Quatro compassos com as casas 1 a 4 nas quatro cordas. A volta percorre a sequência em ordem inversa. |
+
+- A nota mais aguda é tocada uma vez por passagem. **+** e **−** acrescentam ou removem passagens completas. A largura disponível limita a quantidade.
+- Nos exercícios tonais, é possível priorizar cordas soltas na ida ou na volta quando a corda produz a mesma nota na mesma oitava.
+- Nas escalas de uma oitava e no arpejo, os controles **1º e 2º** e **3º e 4º** estendem cada par selecionado até a próxima nota na corda Sol, seguindo a escala ou o arpejo.
+- A tônica, o formato da pentatônica, a digitação da ida e as opções compartilháveis da tablatura são lidos da URL. Use `returnFingering=same-string` ou `next-string` para a volta e `openStrings=ascending` ou `descending` para priorizar cordas soltas. A quantidade de compassos e a extensão são locais.
+
 ## Tecnologias
 
 - Next.js 15

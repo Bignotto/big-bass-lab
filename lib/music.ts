@@ -53,15 +53,19 @@ function intervalRole(interval: number): Position["role"] {
   return interval === 7 ? "fifth" : "other";
 }
 
+function octaveString(offsetFromLowE: number, degree: string, shiftThirdAndSixth: boolean): Position["string"] {
+  const baseString = OPEN_STRING_OFFSETS.findLastIndex((offset) => offset <= offsetFromLowE);
+  const moveUp = shiftThirdAndSixth && ["3", "6"].includes(degree.replace(/^b/, ""));
+  return (baseString + Number(moveUp)) as Position["string"];
+}
+
 function buildScaleOctave(root: NoteName, intervals: number[], degrees: string[], startString: 0 | 1, shiftThirdAndSixth: boolean) {
   const rootFret = (NOTES.indexOf(root) - NOTES.indexOf(TUNING[startString]) + 12) % 12;
   const rootOffset = OPEN_STRING_OFFSETS[startString];
   const positions = [...intervals, 12].map((interval, order): Position => {
     const offsetFromLowE = rootOffset + interval;
     const degree = interval === 12 ? "8" : degrees[order];
-    const baseString = OPEN_STRING_OFFSETS.findLastIndex((offset) => offset <= offsetFromLowE);
-    const moveUp = shiftThirdAndSixth && (degree.replace(/^b/, "") === "3" || degree.replace(/^b/, "") === "6");
-    const string = (baseString + Number(moveUp)) as Position["string"];
+    const string = octaveString(offsetFromLowE, degree, shiftThirdAndSixth);
     const fret = rootFret + offsetFromLowE - OPEN_STRING_OFFSETS[string];
     const role = intervalRole(interval);
     return {
@@ -102,6 +106,67 @@ function buildFormulaPositions(root: NoteName, minFret: number, maxFret: number,
   return positions
     .sort((a, b) => a.pitch - b.pitch || a.string - b.string || a.fret - b.fret)
     .map((position, order) => ({ ...position, order }));
+}
+
+export type TablatureOpenStrings = "ascending" | "descending" | "default";
+
+function extendToGString(positions: readonly Position[]): Position[] {
+  const topString = 3;
+  const lowOpenPitch = NOTES.indexOf(TUNING[0]);
+  const extension: Position[] = [];
+
+  for (const position of positions.slice(1)) {
+    const pitch = position.pitch + 12;
+    const offsetFromLowE = pitch - lowOpenPitch;
+    const string = octaveString(offsetFromLowE, position.degree, false);
+    const fret = offsetFromLowE - OPEN_STRING_OFFSETS[string];
+    extension.push({ ...position, pitch, string, fret });
+    if (string === topString) break;
+  }
+
+  return extension;
+}
+
+function preferOpenString(position: Position): Position {
+  const openString = OPEN_STRING_OFFSETS.findIndex((offset) => offset === position.pitch - NOTES.indexOf(TUNING[0]));
+  return openString < 0 ? position : { ...position, string: openString as Position["string"], fret: 0 };
+}
+
+function combineTablatureDirections(
+  ascending: readonly Position[],
+  descending: readonly Position[],
+  openStrings: TablatureOpenStrings,
+) {
+  return [
+    ...(openStrings === "ascending" ? ascending.map(preferOpenString) : ascending),
+    ...(openStrings === "descending" ? descending.map(preferOpenString) : descending),
+  ];
+}
+
+export function buildPatternTablature(positions: readonly Position[], openStrings: TablatureOpenStrings = "default") {
+  return combineTablatureDirections(positions, positions.slice(0, -1).reverse(), openStrings);
+}
+
+export function buildOctaveTablature(
+  positions: readonly Position[],
+  shiftOnReturn: boolean,
+  openStrings: TablatureOpenStrings = "default",
+  extend = false,
+) {
+  const root = positions[0];
+  if (!root) return [];
+
+  const extension = extend ? extendToGString(positions) : [];
+  const ascending = [...positions, ...extension];
+  const descending = positions.slice(0, -1).reverse().map((position) => {
+    const offsetFromLowE = OPEN_STRING_OFFSETS[root.string] + position.pitch - root.pitch;
+    const string = octaveString(offsetFromLowE, position.degree, shiftOnReturn);
+    const fret = root.fret + offsetFromLowE - OPEN_STRING_OFFSETS[string];
+    return fret >= 0 ? { ...position, string, fret } : position;
+  });
+  const returnPositions = [...ascending.slice(positions.length - 1, -1).reverse(), ...descending];
+
+  return combineTablatureDirections(ascending, returnPositions, openStrings);
 }
 
 export function buildScaleOctaveDiagram(root: NoteName, intervals: number[], degrees: string[], shiftThirdAndSixth = false) {

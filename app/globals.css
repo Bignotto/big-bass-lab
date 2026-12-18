@@ -210,6 +210,129 @@ button:focus-visible, a:focus-visible, [role="button"]:focus-visible, .fretboard
   .controls-panel { padding-block: 4px; }
 }
 
+.tablature {
+  display: grid;
+  grid-template: "title" auto "controls" auto "score" auto / minmax(0, 1fr);
+  gap: 6px 16px;
+  margin-top: 12px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.tablature h2 {
+  grid-area: title;
+  margin: 0;
+  font-size: 16px;
+}
+
+.tablature-score {
+  grid-area: score;
+  min-width: 0;
+}
+
+.tablature-score svg {
+  border-radius: 8px;
+  background: var(--bg);
+}
+
+.tablature-controls {
+  grid-area: controls;
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  overflow-x: auto;
+  padding: 4px;
+  white-space: nowrap;
+}
+
+.tablature-fingering {
+  flex: none;
+}
+
+.tablature-fingering legend {
+  margin-bottom: 4px;
+  font-size: 13px;
+}
+
+.tablature-controls .segmented {
+  display: flex;
+}
+
+.tablature-controls .segmented button {
+  min-height: 36px;
+  padding-inline: 8px;
+  font-size: 13px;
+}
+
+.tablature-score svg {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+.tablature-measures {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+
+@media (min-width: 1120px) {
+  .tablature {
+    grid-template: "controls title" auto "controls score" auto / max-content minmax(0, 1fr);
+    align-items: center;
+  }
+}
+
+.tablature-measures button {
+  min-width: 36px;
+  min-height: 36px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface-raised);
+  color: var(--accent-strong);
+}
+
+.tablature-measures button:disabled {
+  color: var(--text-muted);
+}
+
+.tablature-extensions, .tablature-extensions label {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  font-size: 13px;
+}
+
+.tablature-extensions input {
+  accent-color: var(--accent);
+}
+
+.tablature path {
+  fill: none;
+  stroke: var(--text-muted);
+}
+
+.tablature text {
+  fill: var(--text);
+  text-anchor: middle;
+  dominant-baseline: central;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.tablature-fret {
+  paint-order: stroke;
+  stroke: var(--bg);
+  stroke-width: 6px;
+  stroke-linejoin: round;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; transition: none !important; }
 }
