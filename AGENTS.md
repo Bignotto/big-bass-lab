@@ -2,7 +2,7 @@
 
 ## Visão do produto
 
-BigBassLab é uma aplicação web estática para estudo visual do contrabaixo elétrico de quatro cordas. O MVP permite escolher um exercício, visualizar as posições no braço, transpor a tônica, alternar região e rótulos e acompanhar uma sequência guiada sem áudio.
+BigBassLab é uma aplicação web estática para estudo visual do contrabaixo elétrico de quatro cordas. O MVP permite escolher um exercício, visualizar as posições em um recorte automático do braço, transpor a tônica, trocar a digitação ou os rótulos e acompanhar uma sequência guiada sem áudio.
 
 O documento de produto canônico é `.vscode/PRD_BassLab_v1.0.docx`. Consulte-o antes de alterar escopo, comportamento musical, conteúdo seed ou decisões visuais. Se código e PRD divergirem, preserve o comportamento aprovado no PRD ou registre explicitamente a divergência.
 
@@ -41,7 +41,7 @@ Use o alias `@/*` para imports internos.
 
 1. Mantenha toda lógica musical fora dos componentes React. Cálculo de notas, fórmulas, posições, graus, digitação e transposição pertence a `lib/`.
 2. `Fretboard` deve continuar apresentacional: recebe posições prontas e apenas renderiza o SVG.
-3. A URL é a fonte da verdade para estado compartilhável, especialmente `root` e `range`. Recarregar uma URL deve restaurar o desenho.
+3. A URL é a fonte da verdade para a tônica (`root`), a digitação de oitava (`fingering=next-string`) e o formato da pentatônica (`shape=1` a `shape=5`). Recarregar uma URL deve restaurar o desenho. A região é automática nos exercícios de oitava e na digitação cromática, e vai de 0 a 15 na pentatônica. URLs antigas com `range` usam a região atual do exercício.
 4. Use apenas estado local (`useState`, `useMemo`, `useEffect`) quando ele não precisar ser compartilhado, como modo Nota/Grau e andamento do player.
 5. Dados de exercícios ficam em `lib/exercises.ts`; não crie exceções manuais dentro da interface.
 6. Prefira funções puras, tipos explícitos e componentes pequenos. Não adicione dependências sem necessidade clara.
@@ -54,11 +54,14 @@ Use o alias `@/*` para imports internos.
 - Pestana à esquerda; cordas horizontais; trastes em colunas verticais.
 - O traste zero fica no gutter à esquerda da pestana.
 - Use sustenidos internamente como representação cromática canônica.
-- No modo Nota, mostre enarmonia nos acidentes, por exemplo `C#/Db`.
+- Mostre os dois nomes enarmônicos lado a lado no seletor, como `C#/Db`, e em duas linhas no círculo em modo Nota.
 - Tooltips devem usar nomes em português, por exemplo “Dó sustenido / Ré bemol”.
 - No modo Graus, os círculos exibem apenas números. Alterações como `b3`, `b6` e `b7` podem permanecer no modelo, mas o prefixo `b` não aparece no círculo.
-- Escalas e arpejos usam cor por função; exercícios de digitação usam cor por dedo.
-- A sequência guiada avança uma posição por segundo e não produz áudio.
+- Escala maior, escala menor natural e arpejo destacam uma oitava em ordem ascendente e usam cor por função. A oitava acrescenta a repetição da tônica à fórmula do seed.
+- Comece na corda Mi. Se o desenho alcançar a casa 10, comece na corda Lá. A opção **Corda seguinte** destaca a terça e, quando a fórmula a inclui, a sexta na corda seguinte. Se isso resultar em um traste negativo, use a outra corda para a tônica.
+- A digitação cromática usa cor por dedo e destaca as casas 1 a 4 em todas as cordas. Ofereça rótulos por nota ou dedo.
+- A pentatônica menor mostra todas as posições da escala entre as casas 0 e 15. O seletor de formatos (parâmetro `shape`, de 1 a 5) destaca duas notas por corda em um dos desenhos móveis. A posição 1 começa na tônica da corda Mi; as seguintes começam nos graus sucessivos da fórmula nessa corda. Quando o formato ultrapassar a casa 15, desloque todas as posições do destaque uma oitava em direção à pestana. Em telas estreitas, permita rolar o braço na horizontal para chegar às demais casas.
+- A sequência guiada percorre apenas as posições destacadas, uma por segundo, sem áudio.
 
 ## Design e acessibilidade
 
@@ -69,8 +72,11 @@ Use o alias `@/*` para imports internos.
 - Preserve as fontes Inter para interface e Space Grotesk para títulos e números.
 - Preserve foco visível, rótulos ARIA e navegação por teclado.
 - Toda nota no SVG deve expor nome, grau ou dedo, corda e traste em sua descrição acessível.
-- O layout é mobile-first. Em desktop, braço e controles formam uma grade 2:1 e os controles ficam sticky.
-- A região 0–12 deve continuar utilizável por rolagem horizontal em telas estreitas.
+- Centre os círculos nas casas e coloque os nomes das cordas à esquerda. Use as cordas Sol e Mi como limites superior e inferior. Mostre a pestana quando a casa 1 estiver visível e deixe a extremidade direita aberta.
+- Nos recortes automáticos, mostre até duas casas de contexto em cada extremidade do padrão. Nos exercícios tonais, inclua as outras posições da escala ou do arpejo na região visível. Use círculos menores, preenchimento escuro opaco, contorno discreto e texto claro para essas posições. Nas posições principais, use rótulos maiores em negrito.
+- Coloque os botões de tônica com largura igual em uma única linha abaixo do título do desenho. Em telas estreitas, a linha pode rolar na horizontal.
+- Mantenha a legenda dentro da moldura do braço e o player e os demais controles logo abaixo. O SVG deve aproveitar a maior altura disponível sem distorção, com todos os controles da prática visíveis na abertura da página. Descrição e objetivo ficam em **Sobre o exercício**.
+- O recorte automático, a sequência em destaque e o layout compacto são revisões aprovadas do PRD v1.0 para os cinco exercícios. Eles substituem o seletor 0–5/0–12, a reprodução de todas as posições da região e a grade com controles laterais fixos.
 
 ## Conteúdo seed aprovado
 

@@ -1,6 +1,5 @@
 export const NOTES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"] as const;
 export type NoteName = (typeof NOTES)[number];
-export type FretRange = 5 | 12;
 export type LabelMode = "note" | "degree";
 
 const NOTE_DISPLAY: Record<NoteName, string> = {
@@ -27,8 +26,10 @@ export interface Position {
 }
 
 const TUNING: NoteName[] = ["E", "A", "D", "G"];
-const MAJOR_INTERVALS = [0, 2, 4, 5, 7, 9, 11];
-const DEGREES = ["1", "2", "3", "4", "5", "6", "7"];
+const OPEN_STRING_OFFSETS = [0, 5, 10, 15] as const;
+const CONTEXT_FRETS = 2;
+export const PENTATONIC_FORMATS = [1, 2, 3, 4, 5] as const;
+export type PentatonicFormat = (typeof PENTATONIC_FORMATS)[number];
 
 export function normalizeRoot(value?: string, fallback: NoteName = "C"): NoteName {
   return NOTES.includes(value as NoteName) ? (value as NoteName) : fallback;
@@ -46,12 +47,44 @@ export function noteAt(string: number, fret: number): NoteName {
   return NOTES[(NOTES.indexOf(TUNING[string]) + fret) % 12];
 }
 
-export function buildFormulaPositions(root: NoteName, maxFret: FretRange, intervals: number[], degrees: string[]): Position[] {
+function intervalRole(interval: number): Position["role"] {
+  if (interval % 12 === 0) return "root";
+  if (interval === 3 || interval === 4) return "third";
+  return interval === 7 ? "fifth" : "other";
+}
+
+function buildScaleOctave(root: NoteName, intervals: number[], degrees: string[], startString: 0 | 1, shiftThirdAndSixth: boolean) {
+  const rootFret = (NOTES.indexOf(root) - NOTES.indexOf(TUNING[startString]) + 12) % 12;
+  const rootOffset = OPEN_STRING_OFFSETS[startString];
+  const positions = [...intervals, 12].map((interval, order): Position => {
+    const offsetFromLowE = rootOffset + interval;
+    const degree = interval === 12 ? "8" : degrees[order];
+    const baseString = OPEN_STRING_OFFSETS.findLastIndex((offset) => offset <= offsetFromLowE);
+    const moveUp = shiftThirdAndSixth && (degree.replace(/^b/, "") === "3" || degree.replace(/^b/, "") === "6");
+    const string = (baseString + Number(moveUp)) as Position["string"];
+    const fret = rootFret + offsetFromLowE - OPEN_STRING_OFFSETS[string];
+    const role = intervalRole(interval);
+    return {
+      string,
+      fret,
+      note: NOTES[(NOTES.indexOf(root) + interval) % 12],
+      degree,
+      role,
+      isRoot: role === "root",
+      order,
+      pitch: NOTES.indexOf(TUNING[0]) + rootFret + offsetFromLowE,
+    };
+  });
+  const frets = positions.map(({ fret }) => fret);
+  return { positions, minFret: Math.min(...frets), maxFret: Math.max(...frets) };
+}
+
+function buildFormulaPositions(root: NoteName, minFret: number, maxFret: number, intervals: number[], degrees: string[]): Position[] {
   const rootIndex = NOTES.indexOf(root);
   const positions: Omit<Position, "order">[] = [];
 
   for (let string = 0; string < TUNING.length; string += 1) {
-    for (let fret = 0; fret <= maxFret; fret += 1) {
+    for (let fret = minFret; fret <= maxFret; fret += 1) {
       const note = noteAt(string, fret);
       const interval = (NOTES.indexOf(note) - rootIndex + 12) % 12;
       const degreeIndex = intervals.indexOf(interval);
@@ -59,9 +92,9 @@ export function buildFormulaPositions(root: NoteName, maxFret: FretRange, interv
       positions.push({
         string: string as Position["string"], fret, note,
         degree: degrees[degreeIndex],
-        role: interval === 0 ? "root" : (interval === 3 || interval === 4) ? "third" : interval === 7 ? "fifth" : "other",
+        role: intervalRole(interval),
         isRoot: interval === 0,
-        pitch: NOTES.indexOf(TUNING[string]) + 12 * string + fret,
+        pitch: NOTES.indexOf(TUNING[0]) + OPEN_STRING_OFFSETS[string] + fret,
       });
     }
   }
@@ -71,20 +104,59 @@ export function buildFormulaPositions(root: NoteName, maxFret: FretRange, interv
     .map((position, order) => ({ ...position, order }));
 }
 
-export function buildPatternPositions(maxFret: FretRange): Position[] {
-  const positions: Position[] = [];
-  let order = 0;
-  for (let string = 0; string < TUNING.length; string += 1) {
-    for (let fret = 1; fret <= Math.min(4, maxFret); fret += 1) {
-      positions.push({ string: string as Position["string"], fret, note: noteAt(string, fret), degree: String(fret), role: "other", isRoot: false, order, pitch: string * 12 + fret, finger: fret as 1 | 2 | 3 | 4 });
-      order += 1;
-    }
+export function buildScaleOctaveDiagram(root: NoteName, intervals: number[], degrees: string[], shiftThirdAndSixth = false) {
+  const lowEOctave = buildScaleOctave(root, intervals, degrees, 0, false);
+  const startString = lowEOctave.maxFret >= 10 ? 1 : 0;
+  let octave = startString === 0 && !shiftThirdAndSixth
+    ? lowEOctave
+    : buildScaleOctave(root, intervals, degrees, startString, shiftThirdAndSixth);
+  if (octave.minFret < 0) {
+    octave = buildScaleOctave(root, intervals, degrees, startString === 0 ? 1 : 0, shiftThirdAndSixth);
   }
-  return positions;
+
+  const { positions } = octave;
+  const minFret = Math.max(0, octave.minFret - CONTEXT_FRETS);
+  const maxFret = octave.maxFret + CONTEXT_FRETS;
+  const contextPositions = buildFormulaPositions(root, minFret, maxFret, intervals, degrees).filter((candidate) =>
+    !positions.some(({ string, fret }) => string === candidate.string && fret === candidate.fret)
+  );
+  return { positions, contextPositions, minFret, maxFret };
 }
 
-export function buildMajorScalePositions(root: NoteName, maxFret: FretRange): Position[] {
-  return buildFormulaPositions(root, maxFret, MAJOR_INTERVALS, DEGREES);
+export function buildPentatonicDiagram(root: NoteName, intervals: number[], degrees: string[], format: PentatonicFormat) {
+  const minFret = 0;
+  const maxFret = 15;
+  const lowERoot = (NOTES.indexOf(root) - NOTES.indexOf(TUNING[0]) + 12) % 12;
+  // Cada formato começa em um grau sucessivo e usa duas notas por corda.
+  const pairs = OPEN_STRING_OFFSETS.map((openString, string) => {
+    const firstStep = format - 1 + 2 * string;
+    return [firstStep, firstStep + 1].map((step) =>
+      lowERoot + intervals[step % intervals.length] + 12 * Math.floor(step / intervals.length) - openString
+    );
+  });
+  const octaveShift = Math.max(...pairs.flat()) > maxFret ? 12 : 0;
+  const allPositions = buildFormulaPositions(root, minFret, maxFret, intervals, degrees);
+  const isSelected = ({ string, fret }: Position) => pairs[string].includes(fret + octaveShift);
+  const positions = allPositions.filter(isSelected).map((position, order) => ({ ...position, order }));
+  const contextPositions = allPositions.filter((position) => !isSelected(position));
+  return { positions, contextPositions, minFret, maxFret };
+}
+
+export function buildPatternDiagram(intervals: number[]) {
+  const positions: Position[] = [];
+  for (let string = 0; string < TUNING.length; string += 1) {
+    for (const [index, interval] of intervals.entries()) {
+      const fret = 1 + interval;
+      const finger = (index + 1) as Position["finger"];
+      positions.push({ string: string as Position["string"], fret, note: noteAt(string, fret), degree: String(finger), role: "other", isRoot: false, order: positions.length, pitch: NOTES.indexOf(TUNING[0]) + OPEN_STRING_OFFSETS[string] + fret, finger });
+    }
+  }
+  const frets = positions.map(({ fret }) => fret);
+  return {
+    positions,
+    minFret: Math.max(0, Math.min(...frets) - CONTEXT_FRETS),
+    maxFret: Math.max(...frets) + CONTEXT_FRETS,
+  };
 }
 
 export function noteColors(role: Position["role"], finger?: Position["finger"]) {
