@@ -31,6 +31,7 @@ O script `lint` presente no `package.json` usa o comando legado `next lint`; nã
 - `app/exercicios/[slug]/page.tsx`: rota dinâmica dos exercícios.
 - `components/ExerciseView.tsx`: controles, player e composição da tela de prática.
 - `components/Fretboard.tsx`: SVG apresentacional do braço.
+- `components/Tablature.tsx`: renderização da tablatura e controles de compassos.
 - `lib/exercises.ts`: fonte de verdade do conteúdo seed.
 - `lib/music.ts`: tipos e funções musicais puras.
 - `app/globals.css`: tokens e estilos globais.
@@ -62,6 +63,8 @@ Use o alias `@/*` para imports internos.
 - A digitação cromática usa cor por dedo e destaca as casas 1 a 4 em todas as cordas. Ofereça rótulos por nota ou dedo.
 - A pentatônica menor mostra todas as posições da escala entre as casas 0 e 15. O seletor de formatos (parâmetro `shape`, de 1 a 5) destaca duas notas por corda em um dos desenhos móveis. A posição 1 começa na tônica da corda Mi; as seguintes começam nos graus sucessivos da fórmula nessa corda. Quando o formato ultrapassar a casa 15, desloque todas as posições do destaque uma oitava em direção à pestana. Em telas estreitas, permita rolar o braço na horizontal para chegar às demais casas.
 - A sequência guiada percorre apenas as posições destacadas, uma por segundo, sem áudio.
+- A tablatura usa as posições em destaque para a ida e volta, com a nota mais aguda uma vez por passagem. A pentatônica segue o formato selecionado. A digitação cromática mantém as casas 1 a 4 e usa quatro compassos por passagem. As escalas de uma oitava e o arpejo permitem digitação independente na volta e extensão dos dois primeiros pares de compassos até a próxima nota da fórmula na corda Sol.
+- Quando o usuário prioriza cordas soltas na tablatura tonal, só substitua uma posição se a corda solta tiver a mesma altura. Use `returnFingering` e `openStrings` para as opções compartilháveis da tablatura. Limite o número de repetições à largura disponível.
 
 ## Design e acessibilidade
 
@@ -77,6 +80,7 @@ Use o alias `@/*` para imports internos.
 - Coloque os botões de tônica com largura igual em uma única linha abaixo do título do desenho. Em telas estreitas, a linha pode rolar na horizontal.
 - Mantenha a legenda dentro da moldura do braço e o player e os demais controles logo abaixo. O SVG deve aproveitar a maior altura disponível sem distorção, com todos os controles da prática visíveis na abertura da página. Descrição e objetivo ficam em **Sobre o exercício**.
 - O recorte automático, a sequência em destaque e o layout compacto são revisões aprovadas do PRD v1.0 para os cinco exercícios. Eles substituem o seletor 0–5/0–12, a reprodução de todas as posições da região e a grade com controles laterais fixos.
+- A tablatura nos cinco exercícios é uma revisão aprovada do escopo do PRD v1.0. Ela fica abaixo da área de prática, com os controles à esquerda em telas largas. A altura da tablatura fica fora do cálculo da altura do braço.
 
 ## Conteúdo seed aprovado
 
