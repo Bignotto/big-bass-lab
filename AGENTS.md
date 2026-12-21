@@ -55,7 +55,7 @@ Use o alias `@/*` para imports internos.
 - Pestana à esquerda; cordas horizontais; trastes em colunas verticais.
 - O traste zero fica no gutter à esquerda da pestana.
 - Use sustenidos internamente como representação cromática canônica.
-- Mostre os dois nomes enarmônicos lado a lado no seletor, como `C#/Db`, e em duas linhas no círculo em modo Nota.
+- Mostre os dois nomes enarmônicos no seletor de tônica (`C#` sobre `Db` na tecla preta) e em duas linhas no círculo em modo Nota.
 - Tooltips devem usar nomes em português, por exemplo “Dó sustenido / Ré bemol”.
 - No modo Graus, os círculos exibem apenas números. Alterações como `b3`, `b6` e `b7` podem permanecer no modelo, mas o prefixo `b` não aparece no círculo.
 - Escala maior, escala menor natural e arpejo destacam uma oitava em ordem ascendente e usam cor por função. A oitava acrescenta a repetição da tônica à fórmula do seed.
@@ -69,18 +69,22 @@ Use o alias `@/*` para imports internos.
 ## Design e acessibilidade
 
 - Use exclusivamente os tokens definidos em `:root` em `app/globals.css`.
-- Ouro (`#EE9B00`) é reservado à tônica e à barra de progresso. Não use ouro em botões, links ou badges.
-- Teal é a cor de ação da interface e representa a quinta quando usado nas notas.
+- A interface usa fundo claro (`--bg`, creme) com cartões brancos, cantos arredondados e tom lúdico; o braço, as capas dos cartões do catálogo e a legenda do braço permanecem escuros (tokens `--fb-*`).
+- Ouro (`#EE9B00`) é reservado à tônica e à barra de progresso. Não use ouro em botões, links, badges ou no destaque da nota em reprodução (use `--fb-active`).
+- A cor de ação da interface é o teal profundo (`--accent`, `#005F73`), que garante contraste com texto branco. O teal `#0A9396` representa a quinta nas notas e aparece só como destaque.
+- Seleções (tônica escolhida, filtro ativo) usam `--selected` (ink) com texto creme.
 - Cor nunca pode ser o único sinal: toda nota precisa de rótulo; a tônica também possui anel.
 - Preserve as fontes Inter para interface e Space Grotesk para títulos e números.
 - Preserve foco visível, rótulos ARIA e navegação por teclado.
 - Toda nota no SVG deve expor nome, grau ou dedo, corda e traste em sua descrição acessível.
 - Centre os círculos nas casas e coloque os nomes das cordas à esquerda. Use as cordas Sol e Mi como limites superior e inferior. Mostre a pestana quando a casa 1 estiver visível e deixe a extremidade direita aberta.
 - Nos recortes automáticos, mostre até duas casas de contexto em cada extremidade do padrão. Nos exercícios tonais, inclua as outras posições da escala ou do arpejo na região visível. Use círculos menores, preenchimento escuro opaco, contorno discreto e texto claro para essas posições. Nas posições principais, use rótulos maiores em negrito.
-- Coloque os botões de tônica com largura igual em uma única linha abaixo do título do desenho. Em telas estreitas, a linha pode rolar na horizontal.
-- Mantenha a legenda dentro da moldura do braço e o player e os demais controles logo abaixo. O SVG deve aproveitar a maior altura disponível sem distorção, com todos os controles da prática visíveis na abertura da página. Descrição e objetivo ficam em **Sobre o exercício**.
+- A tônica é escolhida no teclado `RootKeyboard`, logo abaixo do título do desenho: notas naturais nas teclas brancas e alteradas nas pretas, com os dois nomes enarmônicos (`C#` sobre `Db`). Ele cabe sem rolagem em 375 px.
+- As opções do desenho ficam à direita do teclado em telas largas e abaixo dele em telas estreitas. Use os controles de `components/controls.tsx`: `Segmented` (pílula ou bolinhas, como o formato da pentatônica), `Switch` para escolhas liga/desliga (terça e sexta na corda seguinte), `ToggleChip` e `Stepper`. Controles medem `--control-h` (32 px, 40 px em telas de toque).
+- Exceção para celular deitado (`orientation: landscape` e altura até 500 px): o braço ocupa quase toda a altura da tela, com o transporte visível logo abaixo, e a página rola até ele ao girar. A pentatônica fica maior e com rolagem horizontal, centralizada no formato em destaque. Nesse caso, os controles acima do braço podem ficar fora da vista.
+- Mantenha a legenda dentro da moldura do braço e o transporte colado embaixo dela, na mesma moldura escura, com nota anterior, reproduzir/pausar (botão redondo), próxima nota e reiniciar. O SVG deve aproveitar a maior altura disponível sem distorção, com todos os controles da prática visíveis na abertura da página. Descrição e objetivo ficam no painel **Sobre o exercício**, aberto pelo botão ao lado do título.
 - O recorte automático, a sequência em destaque e o layout compacto são revisões aprovadas do PRD v1.0 para os cinco exercícios. Eles substituem o seletor 0–5/0–12, a reprodução de todas as posições da região e a grade com controles laterais fixos.
-- A tablatura nos cinco exercícios é uma revisão aprovada do escopo do PRD v1.0. Ela fica abaixo da área de prática, com os controles à esquerda em telas largas. A altura da tablatura fica fora do cálculo da altura do braço.
+- A tablatura nos cinco exercícios é uma revisão aprovada do escopo do PRD v1.0. Ela fica abaixo da área de prática, com os controles numa barra acima da partitura. Até a pessoa mudar o contador, as passagens se repetem até preencher a largura; a partitura se estica para ocupar o espaço, e em telas estreitas ida e volta ficam em linhas separadas. A altura da tablatura fica fora do cálculo da altura do braço.
 
 ## Conteúdo seed aprovado
 

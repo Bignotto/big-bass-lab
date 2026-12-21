@@ -53,6 +53,26 @@ function intervalRole(interval: number): Position["role"] {
   return interval === 7 ? "fifth" : "other";
 }
 
+export interface NotePreview {
+  note: NoteName;
+  role: Position["role"];
+  finger?: Position["finger"];
+}
+
+/**
+ * Sequência resumida de notas usada nas miniaturas do catálogo: a oitava a partir da tônica,
+ * ou, na digitação por dedo, as casas 1 a 4 da corda Mi.
+ */
+export function notePreview(root: NoteName, intervals: number[], byFinger: boolean): NotePreview[] {
+  if (byFinger) {
+    return intervals.map((_, index) => ({ note: noteAt(0, index + 1), role: "other", finger: (index + 1) as Position["finger"] }));
+  }
+  return [...intervals, 12].map((interval) => ({
+    note: NOTES[(NOTES.indexOf(root) + interval) % 12],
+    role: intervalRole(interval),
+  }));
+}
+
 function octaveString(offsetFromLowE: number, degree: string, shiftThirdAndSixth: boolean): Position["string"] {
   const baseString = OPEN_STRING_OFFSETS.findLastIndex((offset) => offset <= offsetFromLowE);
   const moveUp = shiftThirdAndSixth && ["3", "6"].includes(degree.replace(/^b/, ""));

@@ -63,9 +63,9 @@ export function Fretboard({ positions, contextPositions = [], minFret = 0, maxFr
           return (
             <g key={`${position.string}-${position.fret}`} className={isContext ? "context-note" : undefined} role="button" tabIndex={0} aria-label={`${fullName}, ${position.finger ? `dedo ${position.finger}` : `grau ${position.degree}`}, corda ${STRING_NAMES[position.string]}, traste ${position.fret}`}>
               <title>{`${fullName} · ${position.finger ? `dedo ${position.finger}` : `grau ${position.degree}`} · corda ${STRING_NAMES[position.string]} · traste ${position.fret}`}</title>
-              {isActive && <circle cx={x} cy={y} r="28" fill="none" stroke="var(--p-gold)" strokeWidth="3" className="active-halo" />}
+              {isActive && <circle cx={x} cy={y} r="28" fill="none" stroke="var(--fb-active)" strokeWidth="3" className="active-halo" />}
               {position.isRoot && <circle cx={x} cy={y} r={isContext ? 21 : 24} fill="none" stroke={isContext ? "var(--fb-ghost)" : "var(--note-root-ring)"} strokeWidth="2" />}
-              <circle cx={x} cy={y} r={isContext ? 17 : position.isRoot ? 21 : 19} fill={isContext ? "var(--surface-raised)" : colors.fill} stroke={isContext ? "var(--fb-ghost)" : colors.ring} strokeWidth={isContext ? 1.5 : position.role === "third" ? 2 : 0} />
+              <circle cx={x} cy={y} r={isContext ? 17 : position.isRoot ? 21 : 19} fill={isContext ? "var(--fb-context-fill)" : colors.fill} stroke={isContext ? "var(--fb-ghost)" : colors.ring} strokeWidth={isContext ? 1.5 : position.role === "third" ? 2 : 0} />
               <text x={x} y={y} fill={isContext ? "var(--fb-label)" : colors.on} className={`note-label${isContext ? "" : " note-label-primary"}${stackedLabel ? " note-label-accidental" : ""}`}>
                 {stackedLabel ? (
                   <>

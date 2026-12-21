@@ -1,17 +1,25 @@
 import { useLayoutEffect, useRef, useState } from "react";
+import { Segmented, Stepper, Switch, ToggleChip } from "@/components/controls";
 import { noteNamePt, type Position, type TablatureOpenStrings } from "@/lib/music";
 
 const strings = ["E", "A", "D", "G"] as const;
 const stringNames = ["Mi", "Lá", "Ré", "Sol"] as const;
-const stringY = (string: number) => 24 + (3 - string) * 20;
+const stringGap = 21;
+const rowTop = 16;
+const rowBottom = rowTop + 3 * stringGap;
+const rowHeight = rowBottom + 14;
+const stringY = (string: number) => rowTop + (3 - string) * stringGap;
 const notesPerMeasure = 8;
-const measureStart = 35;
-const noteSpacing = 18;
+const measureStart = 36;
+/** Espaçamento mínimo entre notas (maior quando há casas de dois dígitos); a partitura se estica até `maxStretch` vezes para preencher a largura. */
+const singleDigitSpacing = 22;
+const doubleDigitSpacing = 24;
+const maxStretch = 2.2;
 const endMargin = 16;
 const openStringOptions = [
-  { value: "default", label: "Digitação padrão" },
-  { value: "ascending", label: "Na ida" },
-  { value: "descending", label: "Na volta" },
+  { value: "default", label: "Não", ariaLabel: "Não priorizar (digitação padrão)" },
+  { value: "ascending", label: "Ida" },
+  { value: "descending", label: "Volta" },
 ] as const;
 
 interface TablatureProps {
@@ -28,7 +36,11 @@ export function Tablature({ positions, extendedPositions, shiftOnReturn, hasSixt
   const scoreRef = useRef<HTMLDivElement>(null);
   const [repetitions, setRepetitions] = useState(1);
   const [maxRepetitions, setMaxRepetitions] = useState(1);
+  /** Enquanto a pessoa não mexe no contador, a tablatura repete as passagens até preencher a largura. */
+  const [autoFill, setAutoFill] = useState(true);
   const [scoreWidth, setScoreWidth] = useState(0);
+  const hasDoubleDigits = [...positions, ...(extendedPositions ?? [])].some(({ fret }) => fret >= 10);
+  const noteSpacing = hasDoubleDigits ? doubleDigitSpacing : scoreWidth > 0 && scoreWidth < 560 ? 18 : singleDigitSpacing;
   const [extendFirstPass, setExtendFirstPass] = useState(false);
   const [extendSecondPass, setExtendSecondPass] = useState(false);
   const measuresPerDirection = Math.max(1, Math.ceil(positions.length / (2 * notesPerMeasure)));
@@ -48,14 +60,19 @@ export function Tablature({ positions, extendedPositions, shiftOnReturn, hasSixt
       const limit = Math.max(1, Math.floor((available - extensionWidth) / passWidth));
       setScoreWidth(score.clientWidth);
       setMaxRepetitions(limit);
-      setRepetitions((count) => Math.min(count, limit));
+      setRepetitions((count) => (autoFill ? limit : Math.min(count, limit)));
     };
 
     fitRepetitions();
     const observer = new ResizeObserver(fitRepetitions);
     observer.observe(score);
     return () => observer.disconnect();
-  }, [extensionWidth, passWidth]);
+  }, [autoFill, extensionWidth, passWidth]);
+
+  function changeRepetitions(delta: 1 | -1) {
+    setAutoFill(false);
+    setRepetitions((count) => Math.min(maxRepetitions, Math.max(1, count + delta)));
+  }
 
   const measures = Array.from({ length: repetitions }, (_, index) => {
     const extended = (index === 0 && extendFirstPass) || (index === 1 && extendSecondPass);
@@ -69,69 +86,62 @@ export function Tablature({ positions, extendedPositions, shiftOnReturn, hasSixt
       })),
     );
   }).flat();
-  const rows = measuresPerDirection > 1 && scoreWidth < passWidth + measureStart + endMargin
+  // Em telas estreitas, ida e volta ocupam linhas separadas.
+  const rows = scoreWidth > 0 && scoreWidth < passWidth + measureStart + endMargin
     ? [measures.slice(0, measuresPerDirection), measures.slice(measuresPerDirection)]
     : [measures];
+  const widestSlots = Math.max(...rows.map((row) => row.reduce((total, measure) => total + measure.slots, 0)));
+  const stretch = scoreWidth > 0
+    ? Math.min(maxStretch, Math.max(1, (scoreWidth - measureStart - endMargin) / (widestSlots * noteSpacing)))
+    : 1;
+  const spacing = noteSpacing * stretch;
   const systems = rows.map((row) => {
     let end = measureStart;
     const items = row.map((measure) => {
       const start = end;
-      end += measure.slots * noteSpacing;
+      end += measure.slots * spacing;
       return { ...measure, start };
     });
     return { items, end };
   });
-  const width = Math.max(...systems.map(({ end }) => end)) + endMargin;
-  const height = 84 * systems.length;
+  const width = Math.ceil(Math.max(...systems.map(({ end }) => end)) + endMargin);
+  const height = rowHeight * systems.length;
+  const passCount = `${repetitions} ${repetitions === 1 ? "passagem" : "passagens"}`;
+
   return (
     <section className="tablature" aria-labelledby="tablature-title">
-      <h2 id="tablature-title">Tablatura</h2>
-      <div className="tablature-controls">
-        {onReturnFingeringChange && <fieldset className="tablature-fingering">
-          <legend>{hasSixth ? "Posição da terça e da sexta na volta" : "Posição da terça na volta"}</legend>
-          <div className="segmented">
-            <button type="button" className={shiftOnReturn ? "" : "active"} aria-pressed={!shiftOnReturn} onClick={() => onReturnFingeringChange(false)}>
-              Mesma corda
-            </button>
-            <button type="button" className={shiftOnReturn ? "active" : ""} aria-pressed={shiftOnReturn} onClick={() => onReturnFingeringChange(true)}>
-              Corda seguinte
-            </button>
-          </div>
-        </fieldset>}
-        {onOpenStringsChange && <fieldset className="tablature-fingering">
-          <legend>Priorizar cordas soltas</legend>
-          <div className="segmented">
-            {openStringOptions.map(({ value, label }) => (
-              <button key={value} type="button" className={openStrings === value ? "active" : ""}
-                aria-pressed={openStrings === value} onClick={() => onOpenStringsChange(value)}>
-                {label}
-              </button>
-            ))}
-          </div>
-        </fieldset>}
-        <div className="tablature-measures" role="group" aria-label="Quantidade de compassos">
-          <button type="button" aria-label={`Remover ${measuresPerPass} compassos`} disabled={repetitions === 1} onClick={() => setRepetitions((count) => Math.max(1, count - 1))}>−</button>
-          <output aria-live="polite">{measures.length} compassos</output>
-          <button type="button" aria-label={`Adicionar ${measuresPerPass} compassos`} disabled={repetitions >= maxRepetitions} onClick={() => setRepetitions((count) => Math.min(maxRepetitions, count + 1))}>+</button>
+      <div className="tablature-header">
+        <div className="tablature-heading">
+          <h2 id="tablature-title">Tablatura</h2>
+          <span>{`${measures.length} compassos · ${passCount} de ida e volta`}</span>
         </div>
-        {extendedPositions && <fieldset className="tablature-fingering">
-          <legend>Estender compassos</legend>
-          <div className="tablature-extensions">
-            <label>
-              <input type="checkbox" checked={extendFirstPass} onChange={(event) => setExtendFirstPass(event.target.checked)} />
-              1º e 2º
-            </label>
-            <label>
-              <input type="checkbox" checked={extendSecondPass} onChange={(event) => setExtendSecondPass(event.target.checked)} />
-              3º e 4º
-            </label>
-          </div>
-        </fieldset>}
+        <div className="tablature-toolbar">
+          {onOpenStringsChange && (
+            <Segmented label="Cordas soltas" description="Priorizar cordas soltas" value={openStrings} options={openStringOptions} onChange={onOpenStringsChange} />
+          )}
+          <Stepper label="Passagens" value={repetitions} valueLabel={`${passCount}, ${measures.length} compassos`}
+            onChange={changeRepetitions} canDecrement={repetitions > 1} canIncrement={repetitions < maxRepetitions}
+            decrementLabel={`Remover ${measuresPerPass} compassos`} incrementLabel={`Adicionar ${measuresPerPass} compassos`} />
+          {onReturnFingeringChange && (
+            <Switch label={hasSixth ? "Volta: 3ª e 6ª na corda seguinte" : "Volta: 3ª na corda seguinte"}
+              description={hasSixth ? "Posição da terça e da sexta na volta: corda seguinte" : "Posição da terça na volta: corda seguinte"}
+              checked={shiftOnReturn} onChange={onReturnFingeringChange} />
+          )}
+          {extendedPositions && (
+            <div className="control" role="group" aria-labelledby="tablature-extend-label" title="Estender os compassos até a próxima nota da fórmula na corda Sol">
+              <span className="control-label" id="tablature-extend-label">Estender</span>
+              <div className="chip-row">
+                <ToggleChip pressed={extendFirstPass} onChange={setExtendFirstPass}>1º e 2º</ToggleChip>
+                <ToggleChip pressed={extendSecondPass} onChange={setExtendSecondPass}>3º e 4º</ToggleChip>
+              </div>
+            </div>
+          )}
+        </div>
       </div>
       <div className="tablature-score" ref={scoreRef}>
-        <svg width={width} height={height} viewBox={`0 12 ${width} ${height}`} role="img" aria-labelledby="tablature-title tablature-description">
+        <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} role="img" aria-labelledby="tablature-title tablature-description">
           <desc id="tablature-description">
-            {`${repetitions} ${repetitions === 1 ? "passagem" : "passagens"} de ida e volta. `}
+            {`${passCount} de ida e volta. `}
             {measures.map(({ notes }, index) => {
               const descriptions = notes.map(({ string, fret, note }) =>
                 `${noteNamePt(note)}, corda ${stringNames[string]}, casa ${fret}`
@@ -140,21 +150,21 @@ export function Tablature({ positions, extendedPositions, shiftOnReturn, hasSixt
             }).join(" ")}
           </desc>
           {systems.map(({ items, end }, row) => (
-            <g key={row} transform={`translate(0 ${row * 84})`}>
+            <g key={row} transform={`translate(0 ${row * rowHeight})`}>
               {strings.map((label, string) => (
                 <g key={label}>
-                  <text x="18" y={stringY(string)}>{label}</text>
+                  <text className="tablature-string" x="16" y={stringY(string)}>{label}</text>
                   <path d={`M ${measureStart} ${stringY(string)} H ${end}`} />
                 </g>
               ))}
-              <path d={`M ${end} 24 V 84`} />
-              {row === systems.length - 1 && <path d={`M ${end - 4} 24 V 84`} />}
+              <path d={`M ${end} ${rowTop} V ${rowBottom}`} />
+              {row === systems.length - 1 && <path className="tablature-final" d={`M ${end - 4} ${rowTop} V ${rowBottom}`} />}
               {items.map(({ notes, start }, measureIndex) => (
                 <g key={measureIndex}>
-                  <path d={`M ${start} 24 V 84`} />
+                  <path d={`M ${start} ${rowTop} V ${rowBottom}`} />
                   {notes.map(({ string, fret }, noteIndex) => (
                     <text className="tablature-fret" key={noteIndex}
-                      x={start + (noteIndex + 0.5) * noteSpacing}
+                      x={start + (noteIndex + 0.5) * spacing}
                       y={stringY(string)}>{fret}</text>
                   ))}
                 </g>

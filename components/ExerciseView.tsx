@@ -1,12 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { BrandLink } from "@/components/Brand";
 import { Fretboard } from "@/components/Fretboard";
+import { Segmented, Switch } from "@/components/controls";
+import { RootKeyboard } from "@/components/RootKeyboard";
 import { Tablature } from "@/components/Tablature";
 import type { TablatureOpenStrings } from "@/lib/music";
-import { LabelMode, NOTES, NoteName, PENTATONIC_FORMATS, PentatonicFormat, buildOctaveTablature, buildPatternDiagram, buildPatternTablature, buildPentatonicDiagram, buildScaleOctaveDiagram, normalizeRoot, noteDisplay } from "@/lib/music";
+import { LabelMode, NoteName, PENTATONIC_FORMATS, PentatonicFormat, buildOctaveTablature, buildPatternDiagram, buildPatternTablature, buildPentatonicDiagram, buildScaleOctaveDiagram, normalizeRoot, noteNamePt } from "@/lib/music";
 import { ExerciseDefinition } from "@/lib/exercises";
 
 const typeLabels = { escala: "Escala", digitacao: "Digitação", arpejo: "Arpejo" };
@@ -14,6 +17,7 @@ const typeLabels = { escala: "Escala", digitacao: "Digitação", arpejo: "Arpejo
 export function ExerciseView({ exercise }: { exercise: ExerciseDefinition }) {
   const practiceRef = useRef<HTMLDivElement>(null);
   const visualRef = useRef<HTMLDivElement>(null);
+  const instrumentRef = useRef<HTMLDivElement>(null);
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -71,7 +75,8 @@ export function ExerciseView({ exercise }: { exercise: ExerciseDefinition }) {
     };
   }, []);
 
-  useLayoutEffect(() => {
+  /** Na visão ampla da pentatônica, rola o braço até o formato em destaque. */
+  const centerHighlightedShape = useCallback(() => {
     if (!isPentatonic) return;
     const viewport = visualRef.current?.querySelector(".fretboard-scroll");
     if (!viewport || viewport.scrollWidth <= viewport.clientWidth) return;
@@ -81,7 +86,25 @@ export function ExerciseView({ exercise }: { exercise: ExerciseDefinition }) {
     const right = Math.max(...coordinates.map((rect) => rect.right));
     const viewportLeft = viewport.getBoundingClientRect().left;
     viewport.scrollLeft += (left + right - viewport.clientWidth) / 2 - viewportLeft;
-  }, [isPentatonic, positions]);
+  }, [isPentatonic]);
+
+  useLayoutEffect(() => {
+    centerHighlightedShape();
+  }, [centerHighlightedShape, positions]);
+
+  // Celular deitado: o braço ganha quase a tela toda (ver globals.css). Ao girar, leva o braço para a vista.
+  useEffect(() => {
+    const landscape = window.matchMedia("(orientation: landscape) and (max-height: 500px)");
+    const onChange = () => {
+      if (!landscape.matches) return;
+      requestAnimationFrame(() => {
+        instrumentRef.current?.scrollIntoView({ block: "center" });
+        centerHighlightedShape();
+      });
+    };
+    landscape.addEventListener("change", onChange);
+    return () => landscape.removeEventListener("change", onChange);
+  }, [centerHighlightedShape]);
 
   function updateUrl(nextRoot: NoteName = root, nextShift = shiftThirdAndSixth, nextFormat: PentatonicFormat = selectedFormat) {
     const params = new URLSearchParams(searchParams.toString());
@@ -127,33 +150,68 @@ export function ExerciseView({ exercise }: { exercise: ExerciseDefinition }) {
 
   function reset() { setPlaying(false); setActiveIndex(null); }
 
-  const rootButtons = NOTES.map((note) => (
-    <button key={note} type="button" className={root === note ? "control-option active" : "control-option"} aria-pressed={root === note} onClick={() => updateUrl(note)}>
-      {noteDisplay(note)}
-    </button>
-  ));
+  function step(direction: 1 | -1) {
+    setPlaying(false);
+    setActiveIndex((current) => {
+      if (current === null) return direction === 1 ? 0 : positions.length - 1;
+      return Math.min(positions.length - 1, Math.max(0, current + direction));
+    });
+  }
+
+  const activePosition = activeIndex === null ? undefined : positions.find((position) => position.order === activeIndex);
+  const stringNamesPt = ["Mi", "Lá", "Ré", "Sol"];
+  const progress = activeIndex === null ? 0 : ((activeIndex + 1) / positions.length) * 100;
 
   return (
     <main className="exercise-page">
       <header className="site-header exercise-site-header">
-        <Link className="brand" href="/"><span className="brand-mark" aria-hidden="true">B</span><span>BigBassLab</span></Link>
-        <Link className="breadcrumb" href="/">← Voltar ao catálogo</Link>
+        <BrandLink />
+        <Link className="breadcrumb" href="/" aria-label="Voltar para todos os exercícios">
+          <svg width="16" height="16" viewBox="0 0 18 18" aria-hidden="true"><path d="M15 9H3M8 4L3 9l5 5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
+          Exercícios
+        </Link>
       </header>
       <div className="exercise-shell">
         <section className="exercise-intro" aria-labelledby="exercise-title">
-          <h1 id="exercise-title">{exercise.title}</h1>
-          <details className="exercise-details">
-            <summary>Sobre o exercício</summary>
+          <div className="exercise-title-row">
+            <h1 id="exercise-title">{exercise.title}</h1>
             <div className="exercise-badges"><span className="type-badge">{typeLabels[exercise.type]}</span><span className="level-badge">{exercise.level === "iniciante" ? "Iniciante" : "Intermediário"}</span></div>
-            <p>{exercise.description}</p>
-            <div className="goal"><span>Objetivo</span><strong>{exercise.goal}</strong></div>
+          </div>
+          <details className="exercise-details">
+            <summary>
+              <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="none" stroke="currentColor" strokeWidth="1.6" /><path d="M8 7v4M8 4.6v.1" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /></svg>
+              Sobre o exercício
+            </summary>
+            <div className="exercise-details-panel">
+              <p>{exercise.description}</p>
+              <div className="goal"><span>Objetivo</span><strong>{exercise.goal}</strong></div>
+            </div>
           </details>
         </section>
 
         <div className="practice-layout" ref={practiceRef}>
           <section className="board-panel" aria-label="Área de prática">
-            <div className="board-heading"><h2>{isChromatic ? "Padrão cromático" : `${root} · ${exercise.shortTitle}`}</h2><span>{positions.length} posições</span></div>
-            {!isChromatic && <div className="root-row" role="group" aria-label="Tônica">{rootButtons}</div>}
+            <div className="board-head">
+              <div className="board-head-main">
+                <div className="board-heading"><h2>{isChromatic ? "Padrão cromático" : `${root} · ${exercise.shortTitle}`}</h2><span>{positions.length} posições</span></div>
+                {!isChromatic && <RootKeyboard root={root} onSelect={(note) => updateUrl(note)} />}
+              </div>
+              <div className="board-options">
+                {isPentatonic && (
+                  <Segmented label="Formato" description="Formato da pentatônica" variant="dots" value={selectedFormat}
+                    options={PENTATONIC_FORMATS.map((format) => ({ value: format, label: String(format), ariaLabel: `Formato ${format}` }))}
+                    onChange={(format) => updateUrl(root, false, format)} />
+                )}
+                <Segmented label="Mostrar" description="O que aparece dentro dos círculos" value={labelMode}
+                  options={[{ value: "note", label: "Notas" }, { value: "degree", label: isChromatic ? "Dedos" : "Graus" }]}
+                  onChange={setLabelMode} />
+                {isOctaveExercise && (
+                  <Switch label={hasSixth ? "3ª e 6ª na corda seguinte" : "3ª na corda seguinte"} description={hasSixth ? "Posição da terça e da sexta: corda seguinte" : "Posição da terça: corda seguinte"}
+                    checked={shiftThirdAndSixth} onChange={(checked) => updateUrl(root, checked)} />
+                )}
+              </div>
+            </div>
+            <div className="instrument" ref={instrumentRef}>
             <div className="board-visual" ref={visualRef}>
               <Fretboard positions={positions} contextPositions={contextPositions} minFret={minFret} maxFret={maxFret} wideOverview={isPentatonic} labelMode={labelMode} activeIndex={activeIndex} exerciseTitle={exercise.title} />
               <section className="legend" aria-labelledby="legend-title">
@@ -165,38 +223,35 @@ export function ExerciseView({ exercise }: { exercise: ExerciseDefinition }) {
                 )}
               </section>
             </div>
-            <div className="sequence-panel" aria-live="polite">
-              <div className="sequence-actions">
-                <button className="play-button" type="button" onClick={() => setPlaying((value) => !value)}>{playing ? "Pausar" : "Reproduzir"}</button>
-                <button className="secondary-button" type="button" onClick={reset}>Reiniciar</button>
+            <div className="transport" role="group" aria-label="Sequência guiada">
+              <div className="transport-buttons">
+                <button className="transport-button" type="button" aria-label="Nota anterior" onClick={() => step(-1)} disabled={activeIndex === 0}>
+                  <svg width="12" height="12" viewBox="0 0 16 16" aria-hidden="true"><path d="M13 2L5 8l8 6zM3 2v12" fill="currentColor" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" /></svg>
+                </button>
+                <button className="transport-play" type="button" aria-label={playing ? "Pausar sequência" : "Reproduzir sequência"} onClick={() => setPlaying((value) => !value)}>
+                  {playing
+                    ? <svg width="14" height="16" viewBox="0 0 18 20" aria-hidden="true"><rect x="2" y="2" width="5" height="16" rx="1.5" fill="currentColor" /><rect x="11" y="2" width="5" height="16" rx="1.5" fill="currentColor" /></svg>
+                    : <svg width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1.5l11 6.5-11 6.5z" fill="currentColor" /></svg>}
+                </button>
+                <button className="transport-button" type="button" aria-label="Próxima nota" onClick={() => step(1)} disabled={activeIndex === positions.length - 1}>
+                  <svg width="12" height="12" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 2l8 6-8 6zM13 2v12" fill="currentColor" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" /></svg>
+                </button>
               </div>
-              <div className="sequence-status"><strong>{activeIndex === null ? "Pronto" : `Nota ${activeIndex + 1} de ${positions.length}`}</strong><span>1 nota/s · sem áudio</span></div>
-              <div className="progress-track" aria-hidden="true"><span style={{ width: activeIndex === null ? "0%" : `${((activeIndex + 1) / positions.length) * 100}%` }} /></div>
+              <div className="transport-info">
+                <div className="transport-status" aria-live="polite">
+                  {activePosition
+                    ? <span><strong>{noteNamePt(activePosition.note)}</strong> · corda {stringNamesPt[activePosition.string]}, casa {activePosition.fret}</span>
+                    : <span><strong>{playing ? "Preparando…" : "Pronto para tocar"}</strong><span className="transport-hint"> · uma nota por segundo, sem áudio</span></span>}
+                  <span className="transport-count">{activeIndex === null ? `0/${positions.length}` : `${activeIndex + 1}/${positions.length}`}</span>
+                </div>
+                <div className="progress-track" role="progressbar" aria-label="Progresso da sequência" aria-valuemin={0} aria-valuemax={positions.length} aria-valuenow={activeIndex === null ? 0 : activeIndex + 1}><span style={{ width: `${progress}%` }} /></div>
+              </div>
+              <button className="transport-button" type="button" aria-label="Reiniciar sequência" onClick={reset} disabled={activeIndex === null && !playing}>
+                <svg width="13" height="13" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8a5 5 0 1 0 1.5-3.5M3 2v3h3" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
+              </button>
+            </div>
             </div>
           </section>
-
-          <aside className="controls-panel" aria-label="Controles do exercício">
-            {isPentatonic && (
-              <fieldset>
-                <legend>Formato da pentatônica</legend>
-                <div className="segmented pentatonic-formats">
-                  {PENTATONIC_FORMATS.map((format) => (
-                    <button key={format} type="button" className={selectedFormat === format ? "active" : ""} aria-label={`Formato ${format}`} aria-pressed={selectedFormat === format} onClick={() => updateUrl(root, false, format)}>{format}</button>
-                  ))}
-                </div>
-              </fieldset>
-            )}
-            {!isChromatic && !isPentatonic && (
-              <fieldset>
-                <legend>{hasSixth ? "Posição da terça e da sexta" : "Posição da terça"}</legend>
-                <div className="segmented">
-                  <button type="button" className={shiftThirdAndSixth ? "" : "active"} aria-pressed={!shiftThirdAndSixth} onClick={() => updateUrl(root, false)}>Mesma corda</button>
-                  <button type="button" className={shiftThirdAndSixth ? "active" : ""} aria-pressed={shiftThirdAndSixth} onClick={() => updateUrl(root, true)}>Corda seguinte</button>
-                </div>
-              </fieldset>
-            )}
-            <fieldset><legend>Dentro dos círculos</legend><div className="segmented"><button type="button" className={labelMode === "note" ? "active" : ""} aria-pressed={labelMode === "note"} onClick={() => setLabelMode("note")}>Notas</button><button type="button" className={labelMode === "degree" ? "active" : ""} aria-pressed={labelMode === "degree"} onClick={() => setLabelMode("degree")}>{isChromatic ? "Dedos" : "Graus"}</button></div></fieldset>
-          </aside>
         </div>
         <Tablature
           positions={isOctaveExercise
