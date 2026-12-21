@@ -219,12 +219,30 @@ export function buildPentatonicDiagram(root: NoteName, intervals: number[], degr
       lowERoot + intervals[step % intervals.length] + 12 * Math.floor(step / intervals.length) - openString
     );
   });
-  const octaveShift = Math.max(...pairs.flat()) > maxFret ? 12 : 0;
+  const frets = pairs.flat();
+  // Preserve o formato inteiro quando ele cruzar a pestana ou a casa 15.
+  const octaveShift = Math.min(...frets) < minFret ? -12 : Math.max(...frets) > maxFret ? 12 : 0;
   const allPositions = buildFormulaPositions(root, minFret, maxFret, intervals, degrees);
   const isSelected = ({ string, fret }: Position) => pairs[string].includes(fret + octaveShift);
   const positions = allPositions.filter(isSelected).map((position, order) => ({ ...position, order }));
   const contextPositions = allPositions.filter((position) => !isSelected(position));
   return { positions, contextPositions, minFret, maxFret };
+}
+
+export function buildPentatonicFormsTablature(
+  root: NoteName,
+  intervals: number[],
+  degrees: string[],
+) {
+  return PENTATONIC_FORMATS.map((format) => {
+    const { positions } = buildPentatonicDiagram(root, intervals, degrees, format);
+    const descending = format % 2 === 1;
+    return {
+      format,
+      descending,
+      positions: descending ? positions.reverse() : positions,
+    };
+  });
 }
 
 export function buildPatternDiagram(intervals: number[]) {

@@ -9,7 +9,7 @@ import { Segmented, Switch } from "@/components/controls";
 import { RootKeyboard } from "@/components/RootKeyboard";
 import { Tablature } from "@/components/Tablature";
 import type { TablatureOpenStrings } from "@/lib/music";
-import { LabelMode, NoteName, PENTATONIC_FORMATS, PentatonicFormat, buildOctaveTablature, buildPatternDiagram, buildPatternTablature, buildPentatonicDiagram, buildScaleOctaveDiagram, normalizeRoot, noteNamePt } from "@/lib/music";
+import { LabelMode, NoteName, PENTATONIC_FORMATS, PentatonicFormat, buildOctaveTablature, buildPatternDiagram, buildPatternTablature, buildPentatonicDiagram, buildPentatonicFormsTablature, buildScaleOctaveDiagram, normalizeRoot, noteNamePt } from "@/lib/music";
 import { ExerciseDefinition } from "@/lib/exercises";
 
 const typeLabels = { escala: "Escala", digitacao: "Digitação", arpejo: "Arpejo" };
@@ -107,13 +107,15 @@ export function ExerciseView({ exercise }: { exercise: ExerciseDefinition }) {
   }, [centerHighlightedShape]);
 
   function updateUrl(nextRoot: NoteName = root, nextShift = shiftThirdAndSixth, nextFormat: PentatonicFormat = selectedFormat) {
-    const params = new URLSearchParams(searchParams.toString());
+    const url = new URL(window.location.href);
+    const params = url.searchParams;
     params.set("root", nextRoot);
     params.delete("range");
     if (nextShift && !isPentatonic) params.set("fingering", "next-string");
     else params.delete("fingering");
     if (isPentatonic) params.set("shape", String(nextFormat));
-    router.replace(`${pathname}?${params.toString()}`, { scroll: false });
+    // O Next sincroniza useSearchParams com o histórico sem navegar de novo.
+    window.history.replaceState(null, "", url);
     setPlaying(false);
     setActiveIndex(null);
   }
@@ -254,15 +256,16 @@ export function ExerciseView({ exercise }: { exercise: ExerciseDefinition }) {
           </section>
         </div>
         <Tablature
+          pentatonicForms={isPentatonic ? buildPentatonicFormsTablature(root, exercise.intervals, exercise.degrees) : undefined}
           positions={isOctaveExercise
             ? buildOctaveTablature(positions, shiftOnReturn, openStrings)
-            : buildPatternTablature(positions, isChromatic ? "default" : openStrings)}
+            : buildPatternTablature(positions)}
           extendedPositions={isOctaveExercise ? buildOctaveTablature(positions, shiftOnReturn, openStrings, true) : undefined}
           shiftOnReturn={shiftOnReturn}
           hasSixth={hasSixth}
           onReturnFingeringChange={isOctaveExercise ? updateReturnFingering : undefined}
           openStrings={openStrings}
-          onOpenStringsChange={isChromatic ? undefined : updateOpenStrings}
+          onOpenStringsChange={isOctaveExercise ? updateOpenStrings : undefined}
         />
       </div>
     </main>
