@@ -326,10 +326,13 @@ button:focus-visible, a:focus-visible, summary:focus-visible, [role="button"]:fo
 .tablature-toolbar { flex: 1 1 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 24px; }
 .tablature-score { min-width: 0; padding-top: 8px; }
 .tablature-score svg { display: block; max-width: 100%; height: auto; }
+.tablature-score-scroll { overflow-x: auto; }
+.tablature-score-scroll svg { max-width: none; }
 .tablature-score path { fill: none; stroke: var(--p-muted); }
 .tablature-score path.tablature-final { stroke-width: 3; }
 .tablature-score text { fill: var(--text); text-anchor: middle; dominant-baseline: central; font-family: var(--font-space-grotesk), sans-serif; font-size: 15px; font-weight: 700; }
 .tablature-score text.tablature-string { fill: var(--text-muted); font-size: 12px; }
+.tablature-score text.tablature-form-label { fill: var(--text-muted); text-anchor: start; font-size: 12px; }
 .tablature-fret { paint-order: stroke; stroke: var(--surface); stroke-width: 6px; stroke-linejoin: round; }
 
 @media (min-width: 720px) {
