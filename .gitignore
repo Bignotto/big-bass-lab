@@ -7,3 +7,5 @@ out
 !.env.example
 .vscode/*
 !.vscode/PRD_BassLab_v1.0.docx
+
+.vercel
