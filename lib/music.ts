@@ -148,8 +148,12 @@ function extendToGString(positions: readonly Position[]): Position[] {
 }
 
 function preferOpenString(position: Position): Position {
-  const openString = OPEN_STRING_OFFSETS.findIndex((offset) => offset === position.pitch - NOTES.indexOf(TUNING[0]));
-  return openString < 0 ? position : { ...position, string: openString as Position["string"], fret: 0 };
+  const openString = OPEN_STRING_OFFSETS.findIndex((offset) =>
+    NOTES.indexOf(TUNING[0]) + offset === position.pitch
+  );
+  return openString < 0
+    ? position
+    : { ...position, string: openString as Position["string"], fret: 0 };
 }
 
 function combineTablatureDirections(

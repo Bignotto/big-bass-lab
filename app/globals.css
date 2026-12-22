@@ -1,5 +1,80 @@
 @import "tailwindcss";
 
+/* Metrônomo: o painel de prática não participa da medição do braço. */
+.metronome-page-content { width: min(920px, calc(100% - 40px)); margin: 24px auto 48px; }
+.metronome-page-intro { margin-bottom: 24px; }
+.metronome-page-intro .eyebrow { margin: 0 0 8px; }
+.metronome-page-intro h1 { margin: 0; font-size: clamp(32px, 6vw, 46px); letter-spacing: -.04em; }
+.metronome-page-intro > p:last-child, .metronome-page-note { color: var(--text-muted); font-size: 14px; }
+.metronome-page-note { text-align: center; margin-top: 20px; }
+.metronome { color: var(--text); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; }
+.metronome-compact { margin-top: 16px; }
+.metronome.metronome-embedded { margin: 0; border: 0; border-top: 1px solid var(--fb-grid); border-radius: 0; }
+.metronome-embedded .metronome-heading { padding: 10px 14px; color: var(--fb-text); background: var(--fb-board-band); }
+.metronome-embedded .metronome-heading h2 { font-size: 16px; }
+.metronome-embedded .metronome-heading p, .metronome-embedded .metronome-current small { color: var(--fb-text-soft); }
+.metronome-embedded .metronome-mini-play { background: var(--fb-active); color: var(--fb-board); }
+.metronome-embedded .metronome-expand { border-color: var(--fb-grid); background: var(--fb-board); color: var(--fb-text); }
+.metronome-sequence { padding: 0 14px 10px; color: var(--fb-text-soft); background: var(--fb-board-band); }
+.metronome-sequence p { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin: 0 0 7px; font-size: 12px; line-height: 1.4; }
+.metronome-sequence-count { flex: none; color: var(--fb-text); font-family: var(--font-space-grotesk), sans-serif; font-variant-numeric: tabular-nums; }
+.metronome-embedded .metronome-body { padding-top: 20px; }
+.metronome-embedded .metronome-message { padding-top: 12px; }
+.instrument .metronome-body :focus-visible, .instrument .metronome-footer :focus-visible, .instrument .metronome-message :focus-visible { outline-color: var(--focus); }
+/* Oculta o gráfico removido também em painéis retidos pela navegação/Fast Refresh. */
+.metronome .metronome-bar, .metronome .metronome-pendulum { display: none; }
+.metronome-heading { padding: 20px 24px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.metronome-heading h2 { margin: 0; font-size: 20px; letter-spacing: -.02em; }
+.metronome-heading p { margin: 4px 0 0; color: var(--text-muted); font-size: 13px; }
+.metronome-body { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 32px; padding: 8px 28px 20px; align-items: center; }
+.metronome-stage { text-align: center; min-width: 0; }
+.metronome-tempo { display: flex; align-items: center; justify-content: center; gap: 16px; }
+.metronome-tempo > button, .metronome-expand { border: 1px solid var(--border); background: var(--bg); color: var(--text); border-radius: 50%; cursor: pointer; }
+.metronome-tempo > button { width: 44px; height: 44px; flex: 0 0 44px; font-size: 26px; }
+.metronome button:disabled { opacity: .45; cursor: default; }
+.metronome-bpm { display: grid; justify-items: center; gap: 0; }
+.metronome-bpm input { width: 3.1ch; padding: 0; border: 0; border-radius: 8px; background: transparent; color: var(--text); font-family: var(--font-space-grotesk), sans-serif; font-weight: 700; font-size: clamp(64px, 10vw, 80px); line-height: 1.1; text-align: center; font-variant-numeric: tabular-nums; }
+.metronome-bpm > span { color: var(--text-muted); font-size: 9px; font-weight: 700; letter-spacing: .13em; }
+.metronome input:focus-visible { outline: 3px solid var(--focus); outline-offset: 4px; }
+.metronome-beats { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; list-style: none; padding: 0; margin: 24px auto; max-width: 300px; }
+.metronome-beats li { width: 34px; height: 34px; display: grid; place-items: center; border: 1px solid var(--border); border-radius: 50%; background: var(--bg); color: var(--text-muted); font-family: var(--font-space-grotesk), sans-serif; font-weight: 700; font-size: 14px; }
+.metronome-beats li.is-first { border-radius: 10px; border-width: 2px; border-color: var(--text-muted); }
+.metronome-beats li.is-current { background: var(--fb-active); color: var(--text); border-color: var(--selected); box-shadow: 0 0 0 2px var(--surface), 0 0 0 3px var(--selected); }
+.metronome-main-play { width: 100%; min-height: 52px; gap: 12px; justify-content: center; cursor: pointer; }
+.metronome-status { margin: 10px 0 0; color: var(--text-muted); font-size: 12px; min-height: 18px; }
+.metronome-settings { border: 0; margin: 0; padding: 0; min-width: 0; display: grid; gap: 20px; }
+.metronome-settings .segmented { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); width: 100%; }
+.metronome-settings .segmented button { padding-inline: 4px; }
+.metronome-help { margin: -8px 0 0; font-size: 12px; line-height: 1.6; color: var(--text-muted); }
+.metronome-volume label { display: flex; justify-content: space-between; }
+.metronome-volume input { width: 100%; height: var(--control-h); margin: 4px 0 0; accent-color: var(--accent); cursor: pointer; }
+.metronome-quick-actions { display: flex; align-items: center; gap: 10px; }
+.metronome-current { white-space: nowrap; font-family: var(--font-space-grotesk), sans-serif; font-size: 20px; font-variant-numeric: tabular-nums; }
+.metronome-current small { font-size: 12px; color: var(--text-muted); }
+.metronome-mini-play { width: 40px; height: 40px; border: 0; border-radius: 50%; color: var(--on-accent); background: var(--accent); cursor: pointer; }
+.metronome-expand { border-radius: 999px; min-height: var(--control-h); padding: 0 12px; font-size: 12px; font-weight: 600; }
+.metronome-footer { padding: 16px 24px; border-top: 1px solid var(--border); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.metronome-footer p { margin: 0; font-size: 12px; color: var(--text-muted); }
+.metronome-footer a { color: var(--accent); font-size: 13px; font-weight: 700; }
+.metronome-message { padding: 0 20px 16px; color: var(--text-muted); font-size: 13px; line-height: 1.5; }
+@media (max-width: 640px) {
+  .metronome-page-content { width: calc(100% - 24px); margin-top: 16px; }
+  .metronome-page-intro { margin: 0 8px 20px; }
+  .metronome-page-intro .eyebrow { font-size: 11px; }
+  .metronome-page-intro > p:last-child { margin: 8px 0 0; }
+  .metronome-heading { padding: 16px; }
+  .metronome-heading h2 { font-size: 18px; }
+  .metronome-body { grid-template-columns: minmax(0, 1fr); gap: 28px; padding: 4px 20px 24px; }
+  .metronome-settings { border-top: 1px solid var(--border); padding-top: 24px; }
+  .metronome-compact .metronome-heading { gap: 8px; padding: 14px 12px; }
+  .metronome-compact .metronome-heading h2 { font-size: 16px; }
+  .metronome-compact .metronome-heading p { font-size: 11px; }
+  .metronome-quick-actions { gap: 8px; }
+  .metronome-current { font-size: 17px; }
+  .metronome-expand { padding-inline: 10px; }
+  .metronome-footer { padding: 16px; }
+}
+
 :root {
   /* Paleta base (bass colors) */
   --p-ink: #001219;
@@ -301,19 +376,6 @@ button:focus-visible, a:focus-visible, summary:focus-visible, [role="button"]:fo
 .legend-finger-4 { background: var(--finger-4); }
 .legend-card i { width: 20px; height: 20px; }
 
-.transport { display: flex; align-items: center; gap: 14px; padding: 10px 14px 10px 10px; background: var(--fb-board-band); border-top: 1px solid var(--fb-grid); }
-.transport-buttons { display: flex; align-items: center; gap: 4px; }
-.transport-button { width: var(--control-h); height: var(--control-h); flex: none; display: grid; place-items: center; padding: 0; color: var(--fb-text-soft); background: transparent; border: 0; border-radius: 50%; cursor: pointer; }
-.transport-button:hover:not(:disabled) { color: var(--fb-text); background: var(--fb-grid); }
-.transport-button:disabled { opacity: .3; cursor: not-allowed; }
-.transport-play { width: 46px; height: 46px; flex: none; display: grid; place-items: center; padding: 0; color: var(--p-ink); background: var(--p-seafoam); border: 0; border-radius: 50%; box-shadow: 0 0 0 5px rgba(148, 210, 189, .14); cursor: pointer; transition: transform 140ms ease; }
-.transport-play:hover { transform: scale(1.07); }
-.transport-play:active { transform: scale(.95); }
-.transport-play path { transform: translateX(1px); }
-.transport-info { flex: 1; min-width: 0; display: grid; gap: 7px; }
-.transport-status { display: flex; justify-content: space-between; align-items: baseline; gap: 4px 12px; color: var(--fb-text-soft); font-size: 13px; }
-.transport-status strong { color: var(--fb-text); font-weight: 600; }
-.transport-count { flex: none; color: var(--fb-text); font-family: var(--font-space-grotesk), sans-serif; font-weight: 700; font-variant-numeric: tabular-nums; }
 .progress-track { height: 6px; overflow: hidden; background: var(--fb-grid); border-radius: 999px; }
 .progress-track span { display: block; height: 100%; background: var(--p-gold); border-radius: inherit; transition: width 180ms linear; }
 
@@ -368,8 +430,6 @@ button:focus-visible, a:focus-visible, summary:focus-visible, [role="button"]:fo
   .legend { margin: 0 6px 6px; padding: 6px 10px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
   .legend ul { margin: 0; display: flex; flex-wrap: wrap; gap: 4px 12px; }
   .legend li { gap: 5px; }
-  .transport { gap: 10px; padding: 8px 12px 8px 6px; }
-  .transport-hint { display: none; }
   .tablature { padding: 12px; border-radius: 20px; }
   .tablature-toolbar { gap: 10px 16px; }
 }
@@ -408,12 +468,12 @@ button:focus-visible, a:focus-visible, summary:focus-visible, [role="button"]:fo
   .legend ul { display: grid; grid-template-columns: 1fr; gap: 6px; margin-top: 6px; }
   .legend li { gap: 6px; font-size: 12px; }
   .legend li span { margin-inline-start: auto; }
-  .transport { gap: 10px; padding-block: 5px; }
-  .transport-play { width: 40px; height: 40px; }
-  .transport-hint { display: none; }
+  .metronome-embedded .metronome-heading { padding: 5px 12px; }
+  .metronome-sequence { padding: 0 12px 6px; }
+  .metronome-sequence p { margin-bottom: 4px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; transition: none !important; animation: none !important; }
-  .exercise-card:hover, .button:hover, .key.is-active, .transport-play:hover { transform: none; }
+  .exercise-card:hover, .button:hover, .key.is-active { transform: none; }
 }
