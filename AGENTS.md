@@ -2,7 +2,7 @@
 
 ## Visão do produto
 
-BigBassLab é uma aplicação web estática para estudo visual do contrabaixo elétrico de quatro cordas. O MVP permite escolher um exercício, visualizar as posições em um recorte automático do braço, transpor a tônica, trocar a digitação ou os rótulos e acompanhar uma sequência guiada sem áudio.
+BigBassLab é uma aplicação web estática para estudo visual do contrabaixo elétrico de quatro cordas. O MVP permite escolher um exercício, visualizar as posições em um recorte automático do braço, transpor a tônica, trocar a digitação ou os rótulos e acompanhar uma sequência guiada pelo metrônomo.
 
 O documento de produto canônico é `.vscode/PRD_BassLab_v1.0.docx`. Consulte-o antes de alterar escopo, comportamento musical, conteúdo seed ou decisões visuais. Se código e PRD divergirem, preserve o comportamento aprovado no PRD ou registre explicitamente a divergência.
 
@@ -12,7 +12,7 @@ O documento de produto canônico é `.vscode/PRD_BassLab_v1.0.docx`. Consulte-o 
 - React 19
 - TypeScript em modo `strict`
 - Tailwind CSS v4, complementado por CSS em `app/globals.css`
-- Sem backend, autenticação, banco de dados, áudio ou estado global
+- Sem backend, autenticação, banco de dados ou estado global. Áudio restrito ao metrônomo, conforme revisão aprovada em `docs/plano-metronomo.md`.
 
 Comandos principais:
 
@@ -62,7 +62,7 @@ Use o alias `@/*` para imports internos.
 - Comece na corda Mi. Se o desenho alcançar a casa 10, comece na corda Lá. A opção **Corda seguinte** destaca a terça e, quando a fórmula a inclui, a sexta na corda seguinte. Se isso resultar em um traste negativo, use a outra corda para a tônica.
 - A digitação cromática usa cor por dedo e destaca as casas 1 a 4 em todas as cordas. Ofereça rótulos por nota ou dedo.
 - A pentatônica menor mostra todas as posições da escala entre as casas 0 e 15. O seletor de formatos (parâmetro `shape`, de 1 a 5) destaca duas notas por corda em um dos desenhos móveis. A posição 1 começa na tônica da corda Mi; as seguintes começam nos graus sucessivos da fórmula nessa corda. Quando o formato ultrapassar a casa 15, desloque todas as posições do destaque uma oitava em direção à pestana. Em telas estreitas, permita rolar o braço na horizontal para chegar às demais casas.
-- A sequência guiada percorre apenas as posições destacadas, uma por segundo, sem áudio.
+- A sequência guiada percorre apenas as posições destacadas, uma nota por batida do metrônomo, repetindo desde a primeira ao concluir o desenho. O mesmo evento de batida controla som, nota e contador; não use um segundo timer. Parar, mudar tônica/digitação/formato, navegar ou ocultar a página encerra a reprodução. Iniciar novamente começa na primeira nota.
 - A tablatura usa as posições em destaque para a ida e volta, com a nota mais aguda uma vez por passagem. A pentatônica segue o formato selecionado. A digitação cromática mantém as casas 1 a 4 e usa quatro compassos por passagem. As escalas de uma oitava e o arpejo permitem digitação independente na volta e extensão dos dois primeiros pares de compassos até a próxima nota da fórmula na corda Sol.
 - Quando o usuário prioriza cordas soltas na tablatura tonal, só substitua uma posição se a corda solta tiver a mesma altura. Use `returnFingering` e `openStrings` para as opções compartilháveis da tablatura. Limite o número de repetições à largura disponível.
 
@@ -82,9 +82,15 @@ Use o alias `@/*` para imports internos.
 - A tônica é escolhida no teclado `RootKeyboard`, logo abaixo do título do desenho: notas naturais nas teclas brancas e alteradas nas pretas, com os dois nomes enarmônicos (`C#` sobre `Db`). Ele cabe sem rolagem em 375 px.
 - As opções do desenho ficam à direita do teclado em telas largas e abaixo dele em telas estreitas. Use os controles de `components/controls.tsx`: `Segmented` (pílula ou bolinhas, como o formato da pentatônica), `Switch` para escolhas liga/desliga (terça e sexta na corda seguinte), `ToggleChip` e `Stepper`. Controles medem `--control-h` (32 px, 40 px em telas de toque).
 - Exceção para celular deitado (`orientation: landscape` e altura até 500 px): o braço ocupa quase toda a altura da tela, com o transporte visível logo abaixo, e a página rola até ele ao girar. A pentatônica fica maior e com rolagem horizontal, centralizada no formato em destaque. Nesse caso, os controles acima do braço podem ficar fora da vista.
-- Mantenha a legenda dentro da moldura do braço e o transporte colado embaixo dela, na mesma moldura escura, com nota anterior, reproduzir/pausar (botão redondo), próxima nota e reiniciar. O SVG deve aproveitar a maior altura disponível sem distorção, com todos os controles da prática visíveis na abertura da página. Descrição e objetivo ficam no painel **Sobre o exercício**, aberto pelo botão ao lado do título.
+- Mantenha a legenda dentro da moldura do braço e o metrônomo compacto colado embaixo dela, na mesma moldura escura. Ele substitui o player antigo: iniciar/parar e ajustes, nota atual e progresso. O SVG deve aproveitar a maior altura disponível sem distorção, com todos os controles da prática visíveis na abertura da página. Descrição e objetivo ficam no painel **Sobre o exercício**, aberto pelo botão ao lado do título.
 - O recorte automático, a sequência em destaque e o layout compacto são revisões aprovadas do PRD v1.0 para os cinco exercícios. Eles substituem o seletor 0–5/0–12, a reprodução de todas as posições da região e a grade com controles laterais fixos.
 - A tablatura nos cinco exercícios é uma revisão aprovada do escopo do PRD v1.0. Ela fica abaixo da área de prática, com os controles numa barra acima da partitura. Até a pessoa mudar o contador, as passagens se repetem até preencher a largura; a partitura se estica para ocupar o espaço, e em telas estreitas ida e volta ficam em linhas separadas. A altura da tablatura fica fora do cálculo da altura do braço.
+
+## Revisão aprovada: metrônomo
+
+O metrônomo está disponível em `/metronomo` e em todos os exercícios, com quatro timbres sintetizados, 30–240 BPM, 1–12 tempos por compasso, acento opcional e indicadores numerados das batidas. Nos exercícios, ele é o único transporte e sincroniza uma nota por batida, em repetição. A tela e os controles compartilham uma instância local do hook. Preferências ficam no armazenamento local; reprodução para ao navegar ou ocultar a página. Motor temporal e áudio ficam em `lib/`. O transporte compacto participa do cálculo de altura do braço; a tablatura continua fora dele. Esta revisão amplia o escopo sem áudio do PRD v1.0; consulte `docs/plano-metronomo.md`.
+
+Revisão visual final do metrônomo: o usuário solicitou remover o gráfico e sua opção de animação. Mantenha apenas os indicadores numerados das batidas; não reintroduza pêndulo ou barra animada. Os timbres usam PCM sintetizado localmente e reutilizado em memória; madeira tem ataque curto e ressonâncias fixas, sem varredura de afinação.
 
 ## Conteúdo seed aprovado
 

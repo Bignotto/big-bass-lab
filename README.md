@@ -2,7 +2,7 @@
 
 Aplicação web para estudar escalas, arpejos e exercícios de digitação no contrabaixo elétrico de quatro cordas.
 
-O MVP oferece um braço interativo em SVG, transposição para 12 tons nos exercícios tonais, rótulos em português e reprodução guiada sem áudio.
+O MVP oferece um braço interativo em SVG, transposição para 12 tons nos exercícios tonais, rótulos em português e sequência guiada sincronizada ao metrônomo.
 
 ## Exercícios
 
@@ -35,6 +35,12 @@ Os cinco exercícios mostram a tablatura abaixo da área de prática. As linhas 
 - Nas escalas de uma oitava e no arpejo, os controles **1º e 2º** e **3º e 4º** estendem cada par selecionado até a próxima nota na corda Sol, seguindo a escala ou o arpejo.
 - A tônica, o formato da pentatônica, a digitação da ida e as opções compartilháveis da tablatura são lidos da URL. Use `returnFingering=same-string` ou `next-string` para a volta e `openStrings=ascending` ou `descending` para priorizar cordas soltas. A quantidade de compassos e a extensão são locais.
 
+## Metrônomo
+
+Abra `/metronomo` pelo catálogo ou use o painel recolhível em qualquer exercício. Ajuste de 30 a 240 BPM, de 1 a 12 tempos por compasso e escolha entre clique, madeira, bip e sino. O primeiro tempo pode ser acentuado; os indicadores numerados acompanham as batidas mesmo com o som silenciado.
+
+As preferências ficam salvas neste navegador. Nos exercícios, o metrônomo substitui o player antigo e fica abaixo do braço: cada batida destaca a próxima posição, repetindo o desenho até parar. O destaque usa o mesmo relógio do som e acompanha mudanças de BPM; tempos por compasso alteram os acentos sem reiniciar a ordem das notas. Parar, trocar tônica/digitação/formato, sair da página ou ocultá-la encerra a reprodução. Iniciar novamente começa na primeira nota. A página dedicada continua disponível para prática livre. O gráfico foi removido a pedido do usuário, mantendo os tempos numerados como indicação visual.
+
 ## Tecnologias
 
 - Next.js 15
@@ -56,7 +62,10 @@ Abra [http://localhost:3000](http://localhost:3000).
 ```bash
 npx tsc --noEmit
 npm run build
+npm run test:metronome
 ```
+
+Os testes do metrônomo usam o runner nativo do Node.js com suporte a TypeScript (validados com Node.js 24). Cobrem cálculo temporal, mudança de compasso, preferências inválidas, silêncio e cancelamento de vozes. A audição dos timbres e o sincronismo em dispositivos reais exigem validação no navegador.
 
 ## Produto
 

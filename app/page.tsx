@@ -6,7 +6,7 @@ import { EXERCISES } from "@/lib/exercises";
 const steps = [
   { title: "Escolha um exercício", text: "Escalas, pentatônica, arpejo ou digitação. Cada um cabe em poucos minutos." },
   { title: "Troque a tônica", text: "O desenho se move pelo braço. O link guarda sua escolha para você voltar ou compartilhar." },
-  { title: "Siga a sequência", text: "Uma nota acende por segundo. Toque junto e depois leia a tablatura." },
+  { title: "Siga a sequência", text: "Uma nota acende a cada batida do metrônomo. Escolha o BPM, toque junto e depois leia a tablatura." },
 ];
 
 export default function Home() {
@@ -18,6 +18,7 @@ export default function Home() {
         <BrandLink />
         <nav className="site-nav" aria-label="Principal">
           <a href="#catalogo">Exercícios</a>
+          <Link href="/metronomo">Metrônomo</Link>
           <a href="#como-funciona">Como funciona</a>
         </nav>
       </header>
@@ -100,7 +101,7 @@ export default function Home() {
       <footer className="site-footer">
         <strong>BigBassLab</strong>
         <span>Afinação E · A · D · G</span>
-        <span>Estudo visual, sem áudio</span>
+        <Link href="/metronomo">Pratique com o metrônomo</Link>
       </footer>
     </main>
   );

@@ -11,6 +11,9 @@ import { Tablature } from "@/components/Tablature";
 import type { TablatureOpenStrings } from "@/lib/music";
 import { LabelMode, NoteName, PENTATONIC_FORMATS, PentatonicFormat, buildOctaveTablature, buildPatternDiagram, buildPatternTablature, buildPentatonicDiagram, buildPentatonicFormsTablature, buildScaleOctaveDiagram, normalizeRoot, noteNamePt } from "@/lib/music";
 import { ExerciseDefinition } from "@/lib/exercises";
+import { MetronomeControls } from "@/components/Metronome";
+import { useMetronome } from "@/hooks/useMetronome";
+import { exerciseIndexForBeat } from "@/lib/metronome";
 
 const typeLabels = { escala: "Escala", digitacao: "Digitação", arpejo: "Arpejo" };
 
@@ -33,8 +36,6 @@ export function ExerciseView({ exercise }: { exercise: ExerciseDefinition }) {
   const openStringsParam = searchParams.get("openStrings");
   const openStrings = openStringsParam === "ascending" || openStringsParam === "descending" ? openStringsParam : "default";
   const [labelMode, setLabelMode] = useState<LabelMode>("note");
-  const [activeIndex, setActiveIndex] = useState<number | null>(null);
-  const [playing, setPlaying] = useState(false);
   const { positions, contextPositions, minFret, maxFret } = useMemo(() => {
     if (isChromatic) {
       return { ...buildPatternDiagram(exercise.intervals), contextPositions: [] };
@@ -44,6 +45,9 @@ export function ExerciseView({ exercise }: { exercise: ExerciseDefinition }) {
     }
     return buildScaleOctaveDiagram(root, exercise.intervals, exercise.degrees, shiftThirdAndSixth);
   }, [exercise, isChromatic, isPentatonic, root, selectedFormat, shiftThirdAndSixth]);
+  const sequenceKey = `${exercise.slug}:${root}:${selectedFormat}:${shiftThirdAndSixth}`;
+  const metronome = useMetronome(sequenceKey);
+  const activeIndex = exerciseIndexForBeat(metronome.currentBeat, positions.length);
 
   useLayoutEffect(() => {
     const practice = practiceRef.current;
@@ -107,6 +111,7 @@ export function ExerciseView({ exercise }: { exercise: ExerciseDefinition }) {
   }, [centerHighlightedShape]);
 
   function updateUrl(nextRoot: NoteName = root, nextShift = shiftThirdAndSixth, nextFormat: PentatonicFormat = selectedFormat) {
+    metronome.stop();
     const url = new URL(window.location.href);
     const params = url.searchParams;
     params.set("root", nextRoot);
@@ -116,8 +121,6 @@ export function ExerciseView({ exercise }: { exercise: ExerciseDefinition }) {
     if (isPentatonic) params.set("shape", String(nextFormat));
     // O Next sincroniza useSearchParams com o histórico sem navegar de novo.
     window.history.replaceState(null, "", url);
-    setPlaying(false);
-    setActiveIndex(null);
   }
 
   function updateReturnFingering(shift: boolean) {
@@ -134,35 +137,8 @@ export function ExerciseView({ exercise }: { exercise: ExerciseDefinition }) {
     router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
   }
 
-  useEffect(() => {
-    if (!playing) return;
-    const timer = window.setInterval(() => {
-      setActiveIndex((current) => {
-        if (current === null) return 0;
-        if (current >= positions.length - 1) {
-          window.clearInterval(timer);
-          setPlaying(false);
-          return null;
-        }
-        return current + 1;
-      });
-    }, 1000);
-    return () => window.clearInterval(timer);
-  }, [playing, positions.length]);
-
-  function reset() { setPlaying(false); setActiveIndex(null); }
-
-  function step(direction: 1 | -1) {
-    setPlaying(false);
-    setActiveIndex((current) => {
-      if (current === null) return direction === 1 ? 0 : positions.length - 1;
-      return Math.min(positions.length - 1, Math.max(0, current + direction));
-    });
-  }
-
   const activePosition = activeIndex === null ? undefined : positions.find((position) => position.order === activeIndex);
   const stringNamesPt = ["Mi", "Lá", "Ré", "Sol"];
-  const progress = activeIndex === null ? 0 : ((activeIndex + 1) / positions.length) * 100;
 
   return (
     <main className="exercise-page">
@@ -225,33 +201,13 @@ export function ExerciseView({ exercise }: { exercise: ExerciseDefinition }) {
                 )}
               </section>
             </div>
-            <div className="transport" role="group" aria-label="Sequência guiada">
-              <div className="transport-buttons">
-                <button className="transport-button" type="button" aria-label="Nota anterior" onClick={() => step(-1)} disabled={activeIndex === 0}>
-                  <svg width="12" height="12" viewBox="0 0 16 16" aria-hidden="true"><path d="M13 2L5 8l8 6zM3 2v12" fill="currentColor" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" /></svg>
-                </button>
-                <button className="transport-play" type="button" aria-label={playing ? "Pausar sequência" : "Reproduzir sequência"} onClick={() => setPlaying((value) => !value)}>
-                  {playing
-                    ? <svg width="14" height="16" viewBox="0 0 18 20" aria-hidden="true"><rect x="2" y="2" width="5" height="16" rx="1.5" fill="currentColor" /><rect x="11" y="2" width="5" height="16" rx="1.5" fill="currentColor" /></svg>
-                    : <svg width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1.5l11 6.5-11 6.5z" fill="currentColor" /></svg>}
-                </button>
-                <button className="transport-button" type="button" aria-label="Próxima nota" onClick={() => step(1)} disabled={activeIndex === positions.length - 1}>
-                  <svg width="12" height="12" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 2l8 6-8 6zM13 2v12" fill="currentColor" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" /></svg>
-                </button>
-              </div>
-              <div className="transport-info">
-                <div className="transport-status" aria-live="polite">
-                  {activePosition
-                    ? <span><strong>{noteNamePt(activePosition.note)}</strong> · corda {stringNamesPt[activePosition.string]}, casa {activePosition.fret}</span>
-                    : <span><strong>{playing ? "Preparando…" : "Pronto para tocar"}</strong><span className="transport-hint"> · uma nota por segundo, sem áudio</span></span>}
-                  <span className="transport-count">{activeIndex === null ? `0/${positions.length}` : `${activeIndex + 1}/${positions.length}`}</span>
-                </div>
-                <div className="progress-track" role="progressbar" aria-label="Progresso da sequência" aria-valuemin={0} aria-valuemax={positions.length} aria-valuenow={activeIndex === null ? 0 : activeIndex + 1}><span style={{ width: `${progress}%` }} /></div>
-              </div>
-              <button className="transport-button" type="button" aria-label="Reiniciar sequência" onClick={reset} disabled={activeIndex === null && !playing}>
-                <svg width="13" height="13" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8a5 5 0 1 0 1.5-3.5M3 2v3h3" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
-              </button>
-            </div>
+            <MetronomeControls controller={metronome} compact sequence={{
+              index: activeIndex,
+              total: positions.length,
+              description: activePosition
+                ? `${noteNamePt(activePosition.note)} · corda ${stringNamesPt[activePosition.string]}, casa ${activePosition.fret}`
+                : "Uma nota por batida · sequência em repetição",
+            }} />
             </div>
           </section>
         </div>
